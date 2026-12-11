@@ -1,0 +1,12 @@
+.DS_Store
+.pio/
+.pio-*/
+.venv/
+.build/
+.env
+.env.*
+*.log
+*.wav
+*.pkg
+*.bin
+*.zip
