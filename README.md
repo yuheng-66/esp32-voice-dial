@@ -2,6 +2,14 @@
 
 用 Waveshare ESP32-S3-Touch-AMOLED-1.75C 和 macOS 接收程式做成的無線語音控制器。圓形觸控螢幕整合語音輸入、AI 助理快捷鍵與用量查詢。
 
+## Project overview
+
+I built a pocket voice controller that pairs a touchscreen shortcut with a wireless microphone. The ESP32-S3 sends keyboard events over BLE HID and compressed audio over a separate GATT stream. On the Mac, a Swift receiver decodes audio and feeds a virtual input through Core Audio.
+
+**[Early interface study](screen-render-sheet.png)** · This artwork predates the current firmware.
+
+For a receiver check without hardware, decode a synthetic packet with sequence 42, reject a truncated packet and an ADPCM index above 88, then feed 640 constant mono samples into the empty ring. Expect 1,920 stereo frames at the same amplitude followed by silence. This checks the receiver independently of radio quality and battery life.
+
 ## 主要功能
 
 - **麥克風**：右 Command。待命時按下會先播放約 0.1 秒的提示音。板子開始透過 BLE 送音並顯示動畫後，再送出快捷鍵。單次收音上限為 2 分鐘。
