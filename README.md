@@ -2,6 +2,16 @@
 
 用 Waveshare ESP32-S3-Touch-AMOLED-1.75C 和 macOS 接收程式做成的無線語音控制器。圓形觸控螢幕整合語音輸入、AI 助理快捷鍵與用量查詢。
 
+## Touchscreen demo
+
+<p align="center"><img src="demo/hank.gif" width="360" alt="Hank timer, animated Samoyed and task list"></p>
+
+**[18-second MP4](demo/hank.mp4)** · **[Interactive HTML](demo/index.html)**
+
+Download the HTML file and open it locally. Tap the timer below the three shortcuts, then tap the task under the countdown. Check the first circle, select the next task by its title, pause and resume the timer, then tap **Back**. Reload to reset the sample tasks.
+
+The preview runs offline. The yellow rings in the video mark simulated touches. The shortcut buttons are visual placeholders. No audio, Bluetooth, or live task data is used. The preview includes newer focus features than this firmware snapshot. The Samoyed frames come from a supplied screen recording and are excluded from the public demo.
+
 ## Project overview
 
 I built a pocket voice controller that pairs a touchscreen shortcut with a wireless microphone. The ESP32-S3 sends keyboard events over BLE HID and compressed audio over a separate GATT stream. On the Mac, a Swift receiver decodes audio and feeds a virtual input through Core Audio.
