@@ -1,24 +1,24 @@
-# Hank Voice Dial
+# VoiceDial
 
 > **A pocket wireless voice controller, BLE HID macro pad, and AI quota companion built on ESP32-S3-Touch-AMOLED-1.75C and a native macOS Swift/Core Audio receiver.**
 
-![CI](https://github.com/yuheng-66/hank-esp32-voice-dial/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/yuheng-66/esp32-voice-dial/actions/workflows/ci.yml/badge.svg)
 ![ESP32-S3](https://img.shields.io/badge/Hardware-ESP32--S3%20AMOLED%201.75%22-black)
 ![BLE HID + GATT](https://img.shields.io/badge/Wireless-BLE%20HID%20%2B%20IMA%20ADPCM-blue)
 ![macOS Swift](https://img.shields.io/badge/macOS-Swift%20%2B%20Core%20Audio-orange)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
-<p align="center"><img src="demo/hank.gif" width="760" alt="Dual-screen demo: ESP32-S3 voice dictation into Mac editor, text selection, and one-tap GPT checklist formatting"></p>
+<p align="center"><img src="demo/voicedial.gif" width="760" alt="Dual-screen demo: VoiceDial ESP32-S3 voice dictation into Mac editor, text selection, and one-tap GPT checklist formatting"></p>
 
-**[▶ Watch 15s Dual-Screen Demo with Voice Audio (1280×720 MP4)](demo/hank.mp4)** · **[Early UI Study](screen-render-sheet.png)**
+**[▶ Watch 15s Dual-Screen Demo with Voice Audio (1280×720 MP4)](demo/voicedial.mp4)** · **[Early UI Study](screen-render-sheet.png)**
 
-*Dual-screen workflow demo (synthesized English voice): tap **Mic** on Hank ESP32 to dictate into the Mac editor with live waveform/progress feedback, highlight the transcript, tap **GPT** (`Right Cmd + Shift`) to convert it into structured Markdown checkboxes, and tap **Enter** to commit.*
+*Dual-screen workflow demo (synthesized English voice, rendered with the exact 466×466 firmware UI): tap **Mic** on VoiceDial to dictate into the Mac editor with live speaking-face feedback, highlight the transcript, tap **GPT** (`Right Cmd + Shift`) to convert it into structured Markdown checkboxes, and tap **Enter** to commit.*
 
 ---
 
 ## Overview
 
-Hank pairs a round 1.75" AMOLED touchscreen with an onboard microphone to give you a dedicated physical interface for AI voice input and quota monitoring:
+VoiceDial pairs a round 1.75" AMOLED touchscreen with an onboard microphone to give you a dedicated physical interface for AI voice input and quota monitoring:
 
 - **One-tap Voice Input (`Mic` & `GPT`)**: Sends `Right Command` (or `Right Command + Right Shift`) over BLE HID while streaming compressed 16 kHz mono audio over an encrypted BLE GATT characteristic. Plays a 0.1s start chime and synchronizes animation + shortcut triggers only after the first valid audio packet is ready (up to 2 minutes per capture).
 - **Quick `Enter` & Live Audio Feedback**: Dedicated touchscreen `Enter` key, reactive mouth animation driven by live mic amplitude, and tap-to-stop recording.
