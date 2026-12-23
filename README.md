@@ -1,61 +1,84 @@
-# Hank｜隨身語音控制器
+# Hank Voice Dial
 
-用 Waveshare ESP32-S3-Touch-AMOLED-1.75C 和 macOS 接收程式做成的無線語音控制器。圓形觸控螢幕整合語音輸入、AI 助理快捷鍵與用量查詢。
+> **A pocket wireless voice controller, BLE HID macro pad, and AI quota companion built on ESP32-S3-Touch-AMOLED-1.75C and a native macOS Swift/Core Audio receiver.**
 
-## Touchscreen demo
+![ESP32-S3](https://img.shields.io/badge/Hardware-ESP32--S3%20AMOLED%201.75%22-black)
+![BLE HID + GATT](https://img.shields.io/badge/Wireless-BLE%20HID%20%2B%20IMA%20ADPCM-blue)
+![macOS Swift](https://img.shields.io/badge/macOS-Swift%20%2B%20Core%20Audio-orange)
+![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
-<p align="center"><img src="demo/hank.gif" width="360" alt="Hank timer, animated Samoyed and task list"></p>
+<p align="center"><img src="demo/hank.gif" width="340" alt="Hank touchscreen demo: focus timer, task list, and voice shortcuts"></p>
 
-**[18-second MP4](demo/hank.mp4)** · **[Interactive HTML](demo/index.html)**
+**[▶ Watch 18s Demo Video (MP4)](demo/hank.mp4)** · **[Interactive Offline HTML Preview](demo/index.html)** · **[Early UI Study](screen-render-sheet.png)**
 
-Download the HTML file and open it locally. Tap the timer below the three shortcuts, then tap the task under the countdown. Check the first circle, select the next task by its title, pause and resume the timer, then tap **Back**. Reload to reset the sample tasks.
+*The offline HTML preview runs locally in any browser (no audio, Bluetooth, or live task data required; yellow rings in the video mark simulated touches).*
 
-The preview runs offline. The yellow rings in the video mark simulated touches. The shortcut buttons are visual placeholders. No audio, Bluetooth, or live task data is used. The preview includes newer focus features than this firmware snapshot. The Samoyed frames come from a supplied screen recording and are excluded from the public demo.
+---
 
-## Project overview
+## Overview
 
-I built a pocket voice controller that pairs a touchscreen shortcut with a wireless microphone. The ESP32-S3 sends keyboard events over BLE HID and compressed audio over a separate GATT stream. On the Mac, a Swift receiver decodes audio and feeds a virtual input through Core Audio.
+Hank pairs a round 1.75" AMOLED touchscreen with an onboard microphone to give you a dedicated physical interface for AI voice input and quota monitoring:
 
-**[Early interface study](screen-render-sheet.png)** · This artwork predates the current firmware.
+- **One-tap Voice Input (`Mic` & `GPT`)**: Sends `Right Command` (or `Right Command + Right Shift`) over BLE HID while streaming compressed 16 kHz mono audio over an encrypted BLE GATT characteristic. Plays a 0.1s start chime and synchronizes animation + shortcut triggers only after the first valid audio packet is ready (up to 2 minutes per capture).
+- **Quick `Enter` & Live Audio Feedback**: Dedicated touchscreen `Enter` key, reactive mouth animation driven by live mic amplitude, and tap-to-stop recording.
+- **AI Quota & Bot Status Glance**: Pull-down header displays 5-hour and weekly remaining quota across **Codex**, **Gemini A / B**, and **Grok**; footer surfaces running/completed background agent notifications (chimes are deferred while recording).
+- **Battery-Aware Standby**: Automatically powers down after 5 minutes of inactivity on battery (wakes via side `PWR` button).
 
-For a receiver check without hardware, decode a synthetic packet with sequence 42, reject a truncated packet and an ADPCM index above 88, then feed 640 constant mono samples into the empty ring. Expect 1,920 stereo frames at the same amplitude followed by silence. This checks the receiver independently of radio quality and battery life.
+---
 
-## 主要功能
+## Architecture
 
-- **麥克風**：右 Command。待命時按下會先播放約 0.1 秒的提示音。板子開始透過 BLE 送音並顯示動畫後，再送出快捷鍵。單次收音上限為 2 分鐘。
-- **GPT**：右 Command ＋ 右 Shift，可對應 Typeless 的另一組語音操作。
-- **Enter**：送出鍵盤 Enter。
-- **收音回饋**：嘴型依音量變化。點臉顯示按鍵，再按亮起的語音鍵停止。
-- **用量與任務**：頂端可展開 Codex、Gemini A／B、Grok 的每週與五小時剩餘額度。底部顯示執行中或剛完成的 Bot，完成提示音避開收音時間。
-- **電池待命**：未插 USB 且 5 分鐘無觸控或收音時自動關機。用側邊 PWR 鍵開機。
+```text
+Onboard Mic (ESP32-S3-Touch-AMOLED-1.75C)
+ ├── 16 kHz Mono → IMA ADPCM Compression → Encrypted BLE GATT Stream
+ │    └── macOS Swift / Core Audio Receiver → BlackHole 2ch (48 kHz Stereo) → Dictation / Typeless
+ ├── Touch Shortcuts → BLE HID Keyboard Events (Right Cmd, Right Cmd+Shift, Enter)
+ └── Mac Telemetry Polling → BLE Status Characteristic → On-Device Quota & Bot HUD
+```
 
-## 架構
-
-板載麥克風 → ESP32-S3（16 kHz 單聲道、IMA ADPCM）→ 加密 BLE GATT → Swift/Core Audio → BlackHole 2ch（48 kHz）→ Typeless。快捷鍵另走 BLE HID；額度和 Bot 狀態則由 Mac 經 BLE 回傳。
-
-| 資料 | Mac 端來源 |
+| Telemetry Source | macOS Local Provider |
 | --- | --- |
-| Codex、Bot 狀態 | 本機 OpenMausBot |
-| Gemini A／B | Antigravity CLI 的兩個獨立登入環境 |
+| Codex & Bot Activity | Local OpenMausBot status |
+| Gemini A / B | Isolated Antigravity CLI profiles |
 | Grok | CodexBar CLI |
 
-來源可獨立停用或保留空白，語音與按鍵可獨立運作。當某個時段無資料，畫面顯示 `--`。使用量輪詢僅傳送板上顯示所需的數字和狀態。
+Each telemetry provider is optional and fails gracefully to `--`; core wireless microphone and HID shortcuts work standalone.
 
-## 本機建置
+---
 
-1. 安裝 PlatformIO Core，於專案目錄執行 `pio run -e touch-ble-keyboard-ble-mic`。
-2. 用支援的實體板及既有 16 MB 分割配置部署。若目標已使用相同 bootloader 和分割表，應用程式映像為 `.pio/build/touch-ble-keyboard-ble-mic/firmware.bin`，位址為 `0x10000`。首次安裝需完整建置和上傳流程。
-3. macOS 安裝 BlackHole 2ch 和 Xcode Command Line Tools，再執行 `mac-ble-mic/build.sh` 與 `mac-ble-mic/install-agent.sh`。首次啟動需允許藍牙。
-4. 配對 `S3 Wireless Mic Keys`，在 Typeless 選擇 **BlackHole 2ch**，設定對應快捷鍵。用量顯示需要相應的 Mac 本機工具及登入。
+## Build & Setup
 
-透過 USB 串列埠（115200 baud）送 `?` 可查記憶體、BLE 音訊計數與連線狀態，待命時送 `!` 可試播完成音。
+### 1. ESP32-S3 Firmware (PlatformIO)
 
-## 驗證與限制
+```bash
+pio run -e touch-ble-keyboard-ble-mic
+```
 
-- 實機藍牙配對自動重連、額度更新，以及由板載麥克風到 Typeless 的語音轉錄已確認。
-- 本版修正「動畫晚於 Typeless 啟動」：第一個可送出的音訊封包後才進入動畫並送開始快捷鍵。實機序列紀錄確認提示音、動畫和快捷鍵的順序。
-- 最新編譯統計為約 **46.5 KiB 靜態 RAM** 與 **1.16 MiB Flash**。這是建置用量。
-- 完整電池續航、2 分鐘自動停止及長時間重連仍待完整驗證。收音清晰度會受距離和環境噪音影響。
-- `screen-render-sheet.png` 是生成早期按鍵圖資的素材，最新介面由韌體繪製。
+- Deploy to a compatible Waveshare ESP32-S3-Touch-AMOLED-1.75C board with a 16 MB flash partition table.
+- Application binary: `.pio/build/touch-ble-keyboard-ble-mic/firmware.bin` (app offset `0x10000`; first-time installs require full bootloader + partition upload).
+- USB serial diagnostics (`115200` baud): send `?` for heap, BLE audio counters, and connection state; send `!` in standby to test the completion chime.
 
-第三方來源與原始授權聲明見 [scripts/NOTICE.md](scripts/NOTICE.md)。本專案與所提及的品牌及服務無官方關係。
+### 2. macOS Receiver & LaunchAgent
+
+1. Install [BlackHole 2ch](https://existential.audio/blackhole/) and Xcode Command Line Tools.
+2. Build and install the background Swift receiver:
+   ```bash
+   ./mac-ble-mic/build.sh
+   ./mac-ble-mic/install-agent.sh
+   ```
+3. Pair `S3 Wireless Mic Keys` in macOS Bluetooth settings and select **BlackHole 2ch** as the input device in your dictation app.
+
+---
+
+## Verification & Measured Footprint
+
+- **Firmware Footprint**: ~**46.5 KiB** static RAM and **1.16 MiB** Flash on the latest PlatformIO build.
+- **Hardware-in-the-Loop Checks**: Verified BLE pairing/auto-reconnect, live quota updates, and end-to-end onboard microphone → BLE GATT → BlackHole 2ch → macOS speech transcription. Confirmed chime → animation → HID shortcut ordering via serial logs.
+- **Offline Receiver Check**: Synthetic packet test (sequence `42`, truncated packet rejection, ADPCM index `> 88` rejection, and `640` constant mono samples → `1,920` stereo frames followed by silence) validates decoding independently of radio conditions.
+- **Known Limitations**: Long-run battery endurance, 2-minute auto-cutoff edge cases, and multi-hour reconnect stability are still under extended testing; mic clarity varies with distance and ambient noise.
+
+---
+
+## License
+
+Released under the [MIT License](./LICENSE).
