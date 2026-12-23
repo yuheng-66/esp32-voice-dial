@@ -2,16 +2,17 @@
 
 > **A pocket wireless voice controller, BLE HID macro pad, and AI quota companion built on ESP32-S3-Touch-AMOLED-1.75C and a native macOS Swift/Core Audio receiver.**
 
+![CI](https://github.com/yuheng-66/hank-esp32-voice-dial/actions/workflows/ci.yml/badge.svg)
 ![ESP32-S3](https://img.shields.io/badge/Hardware-ESP32--S3%20AMOLED%201.75%22-black)
 ![BLE HID + GATT](https://img.shields.io/badge/Wireless-BLE%20HID%20%2B%20IMA%20ADPCM-blue)
 ![macOS Swift](https://img.shields.io/badge/macOS-Swift%20%2B%20Core%20Audio-orange)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
-<p align="center"><img src="demo/hank.gif" width="340" alt="Hank touchscreen demo: focus timer, task list, and voice shortcuts"></p>
+<p align="center"><img src="demo/hank.gif" width="760" alt="Dual-screen demo: ESP32-S3 voice dictation into Mac editor, text selection, and one-tap GPT checklist formatting"></p>
 
-**[▶ Watch 18s Demo Video (MP4)](demo/hank.mp4)** · **[Interactive Offline HTML Preview](demo/index.html)** · **[Early UI Study](screen-render-sheet.png)**
+**[▶ Watch 15s Dual-Screen Demo with Voice Audio (1280×720 MP4)](demo/hank.mp4)** · **[Early UI Study](screen-render-sheet.png)**
 
-*The offline HTML preview runs locally in any browser (no audio, Bluetooth, or live task data required; yellow rings in the video mark simulated touches).*
+*Dual-screen workflow demo (synthesized English voice): tap **Mic** on Hank ESP32 to dictate into the Mac editor with live waveform/progress feedback, highlight the transcript, tap **GPT** (`Right Cmd + Shift`) to convert it into structured Markdown checkboxes, and tap **Enter** to commit.*
 
 ---
 
@@ -74,7 +75,11 @@ pio run -e touch-ble-keyboard-ble-mic
 
 - **Firmware Footprint**: ~**46.5 KiB** static RAM and **1.16 MiB** Flash on the latest PlatformIO build.
 - **Hardware-in-the-Loop Checks**: Verified BLE pairing/auto-reconnect, live quota updates, and end-to-end onboard microphone → BLE GATT → BlackHole 2ch → macOS speech transcription. Confirmed chime → animation → HID shortcut ordering via serial logs.
-- **Offline Receiver Check**: Synthetic packet test (sequence `42`, truncated packet rejection, ADPCM index `> 88` rejection, and `640` constant mono samples → `1,920` stereo frames followed by silence) validates decoding independently of radio conditions.
+- **Offline Receiver Unit Tests (`tests/test_audio_ring.c`)**: Run directly via:
+  ```bash
+  cc -O2 -Wall -Wextra -Werror -std=c11 -Iinclude -Imac-ble-mic mac-ble-mic/AudioRing.c tests/test_audio_ring.c -lm -o /tmp/test_audio_ring && /tmp/test_audio_ring
+  ```
+  Verifies valid sequence `42` IMA ADPCM decoding, truncated/corrupt packet rejection, ADPCM index `> 88` rejection, `1,920`-frame prebuffering, 16 kHz → 48 kHz stereo upsampling, and backlog capping. Runs automatically in GitHub Actions CI alongside the macOS Swift receiver build.
 - **Known Limitations**: Long-run battery endurance, 2-minute auto-cutoff edge cases, and multi-hour reconnect stability are still under extended testing; mic clarity varies with distance and ambient noise.
 
 ---
