@@ -10,7 +10,7 @@
 
 <p align="center"><img src="demo/voicedial.gif" width="760" alt="Dual-screen demo: VoiceDial ESP32-S3 voice dictation into Mac editor, text selection, and one-tap GPT checklist formatting"></p>
 
-**[▶ Watch 15s Dual-Screen Demo with Voice Audio (1280×720 MP4)](demo/voicedial.mp4)** · **[Early UI Study](screen-render-sheet.png)**
+**[▶ Watch 15s Dual-Screen Demo with Voice Audio (1280×720 MP4)](demo/voicedial.mp4)** · **[Interactive Dual-Screen Web Simulator](demo/index.html)** · **[Architecture & Wire Protocol](docs/ARCHITECTURE.md)**
 
 *Dual-screen workflow demo (synthesized English voice, rendered with the exact 466×466 firmware UI): tap **Mic** on VoiceDial to dictate into the Mac editor with live speaking-face feedback, highlight the transcript, tap **GPT** (`Right Cmd + Shift`) to convert it into structured Markdown checkboxes, and tap **Enter** to commit.*
 
@@ -75,11 +75,12 @@ pio run -e touch-ble-keyboard-ble-mic
 
 - **Firmware Footprint**: ~**46.5 KiB** static RAM and **1.16 MiB** Flash on the latest PlatformIO build.
 - **Hardware-in-the-Loop Checks**: Verified BLE pairing/auto-reconnect, live quota updates, and end-to-end onboard microphone → BLE GATT → BlackHole 2ch → macOS speech transcription. Confirmed chime → animation → HID shortcut ordering via serial logs.
-- **Offline Receiver Unit Tests (`tests/test_audio_ring.c`)**: Run directly via:
-  ```bash
-  cc -O2 -Wall -Wextra -Werror -std=c11 -Iinclude -Imac-ble-mic mac-ble-mic/AudioRing.c tests/test_audio_ring.c -lm -o /tmp/test_audio_ring && /tmp/test_audio_ring
-  ```
-  Verifies valid sequence `42` IMA ADPCM decoding, truncated/corrupt packet rejection, ADPCM index `> 88` rejection, `1,920`-frame prebuffering, 16 kHz → 48 kHz stereo upsampling, and backlog capping. Runs automatically in GitHub Actions CI alongside the macOS Swift receiver build.
+- **Offline Receiver Unit Tests (`tests/test_audio_ring.c`)**: Run via `make test` (6 tests, `-Wall -Wextra -Werror`):
+  - Valid sequence `42` IMA ADPCM decoding, truncated/corrupt packet rejection, ADPCM index `> 88` rejection
+  - 440 Hz sine-wave IMA ADPCM encode/decode round-trip fidelity (**SNR = 34.3 dB**)
+  - Multi-packet `uint16_t` sequence wraparound (`65535 → 0`)
+  - `1,920`-frame prebuffering, 16 kHz → 48 kHz 3× linear upsampling, backlog cap (`4,800` frames), and `32,768`-frame ring wraparound (`46,080` stereo frames)
+  - Runs automatically in GitHub Actions CI alongside C11/C++17 protocol header checks. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the byte-level 86 B packet layout and lock-free SPSC design.
 - **Known Limitations**: Long-run battery endurance, 2-minute auto-cutoff edge cases, and multi-hour reconnect stability are still under extended testing; mic clarity varies with distance and ambient noise.
 
 ---

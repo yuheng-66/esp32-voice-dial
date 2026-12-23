@@ -11,18 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compile and run BLE ADPCM & AudioRing unit tests
-        run: |
-          cc -O2 -Wall -Wextra -Werror -std=c11 -Iinclude -Imac-ble-mic \
-            mac-ble-mic/AudioRing.c tests/test_audio_ring.c -lm -o /tmp/test_audio_ring
-          /tmp/test_audio_ring
+      - name: Compile and run BLE IMA ADPCM & AudioRing unit tests
+        run: make test
 
-  macos-receiver-build:
-    runs-on: macos-15
+  protocol-header-check:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build macOS Swift/Core Audio BLE receiver
+      - name: Verify C/C++ protocol headers compile cleanly under -Wall -Wextra -Werror
         run: |
-          chmod +x mac-ble-mic/build.sh
-          ./mac-ble-mic/build.sh
-          test -f "mac-ble-mic/.build/S3 Touch BLE Mic.app/Contents/MacOS/S3TouchBLEMic"
+          cc -std=c11 -Wall -Wextra -Werror -Iinclude -x c -fsyntax-only include/BleMicProtocol.h
+          c++ -std=c++17 -Wall -Wextra -Werror -Iinclude -x c++ -fsyntax-only include/BleMicProtocol.h

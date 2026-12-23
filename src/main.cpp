@@ -288,9 +288,9 @@ void drawName() {
   display.setTextSize(1);
   display.setTextColor(0xCCE6F0u);
 #if defined(TOUCH_KEYBOARD_BLE_MIC)
-  display.drawString("Hank", 233, 26, &lgfx::fonts::FreeSansBold12pt7b);
+  display.drawString("VoiceDial", 233, 26, &lgfx::fonts::FreeSansBold12pt7b);
 #else
-  display.drawString("Hank", 233, 40, &lgfx::fonts::FreeSansBold18pt7b);
+  display.drawString("VoiceDial", 233, 40, &lgfx::fonts::FreeSansBold18pt7b);
 #endif
 }
 

@@ -15,7 +15,7 @@ cat > "$bundle/Contents/Info.plist" <<'PLIST'
 <key>CFBundleVersion</key><string>1</string>
 <key>LSUIElement</key><true/>
 <key>NSBluetoothAlwaysUsageDescription</key>
-<string>接收 S3 Touch Keyboard 板載麥克風的藍牙音訊。</string>
+<string>Receives encrypted BLE IMA ADPCM audio and HID shortcuts from VoiceDial ESP32-S3.</string>
 </dict></plist>
 PLIST
 clang -O2 -std=c11 -Iinclude -c mac-ble-mic/AudioRing.c -o mac-ble-mic/.build/AudioRing.o

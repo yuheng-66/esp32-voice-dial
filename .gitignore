@@ -1,12 +1,4 @@
 .DS_Store
 .pio/
-.pio-*/
-.venv/
-.build/
-.env
-.env.*
-*.log
-*.wav
-*.pkg
-*.bin
-*.zip
+mac-ble-mic/.build/
+*.o
