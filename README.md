@@ -10,7 +10,7 @@
 
 <p align="center"><img src="demo/voicedial.gif" width="760" alt="Dual-screen demo: VoiceDial ESP32-S3 voice dictation into Mac editor, text selection, and one-tap GPT checklist formatting"></p>
 
-**[▶ Watch 15s Dual-Screen Demo with Voice Audio (1280×720 MP4)](demo/voicedial.mp4)** · **[Interactive Dual-Screen Web Simulator](demo/index.html)** · **[Architecture & Wire Protocol](docs/ARCHITECTURE.md)**
+**[🌐 Try Interactive Web Simulator](https://yuheng-66.github.io/esp32-voice-dial/)** · **[▶ Watch 15s Dual-Screen Demo with Voice Audio (1280×720 MP4)](demo/voicedial.mp4)** · **[Architecture & Wire Protocol](docs/ARCHITECTURE.md)**
 
 *Dual-screen workflow demo (synthesized English voice, rendered with the exact 466×466 firmware UI): tap **Mic** on VoiceDial to dictate into the Mac editor with live speaking-face feedback, highlight the transcript, tap **GPT** (`Right Cmd + Shift`) to convert it into structured Markdown checkboxes, and tap **Enter** to commit.*
 
