@@ -802,7 +802,7 @@ TouchSample readTouch(int& x, int& y) {
 }
 
 void reportStatus() {
-  Serial.printf("%s display=%dx%d theme=oled-hank-transitions battery=%d charging=%d touch_reads=%lu touch_errors=%lu touch_presses=%lu connected=%d encrypted=%d subscribed=%d\n",
+  Serial.printf("%s display=%dx%d theme=oled-voicedial battery=%d charging=%d touch_reads=%lu touch_errors=%lu touch_presses=%lu connected=%d encrypted=%d subscribed=%d\n",
                 keyboardStarted ? "TOUCH_BLE_KEYBOARD_READY" : "TOUCH_BLE_KEYBOARD_ERROR",
                 M5.Display.width(), M5.Display.height(), battery.level, battery.charging,
                 static_cast<unsigned long>(touchReads), static_cast<unsigned long>(touchErrors),

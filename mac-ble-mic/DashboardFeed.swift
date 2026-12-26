@@ -164,7 +164,7 @@ final class DashboardFeed {
                     let latin = name.applyingTransform(.toLatin, reverse: false) ?? name
                     let ascii = latin.folding(options: [.diacriticInsensitive, .widthInsensitive], locale: nil)
                         .utf8.filter { (32...126).contains($0) }
-                    send(Data([6] + (ascii.isEmpty ? Array("MausBot".utf8) : Array(ascii.prefix(18)))))
+                    send(Data([6] + (ascii.isEmpty ? Array("Agent".utf8) : Array(ascii.prefix(18)))))
                 } else {
                     send(Data([6, 0]))
                 }
@@ -184,10 +184,10 @@ final class DashboardFeed {
                 guard let event = result.notifications
                     .filter({ $0.kind == "done" && $0.at >= recent && !previous.contains($0.id) })
                     .max(by: { $0.at < $1.at }) else { return }
-                let name = (event.botName ?? "MausBot")
+                let name = (event.botName ?? "Agent")
                     .folding(options: [.diacriticInsensitive, .widthInsensitive], locale: nil)
                 let ascii = name.utf8.filter { (32...126).contains($0) }
-                send(Data([3] + (ascii.isEmpty ? Array("MausBot".utf8) : Array(ascii.prefix(18)))))
+                send(Data([3] + (ascii.isEmpty ? Array("Agent".utf8) : Array(ascii.prefix(18)))))
             }
         }
     }
@@ -208,8 +208,10 @@ final class DashboardFeed {
     }
 
     private static func fetchSecondAntigravityQuota() -> QuotaWindows? {
-        let secondHome = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".hank/antigravity-b")
+        let envPath = ProcessInfo.processInfo.environment["VOICEDIAL_SECONDARY_HOME"]
+        let secondHome = envPath.map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent(".config/voicedial/antigravity-b")
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: secondHome.path, isDirectory: &isDirectory),
               isDirectory.boolValue,

@@ -16,7 +16,7 @@ firmware:
 	pio run -e touch-ble-keyboard-ble-mic
 
 demo:
-	open demo/index.html
+	open docs/index.html
 
 clean:
 	rm -rf mac-ble-mic/.build /tmp/test_audio_ring
