@@ -9,7 +9,9 @@
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
 <p align="center">
-  <img src="demo/voicedial.gif" width="760" alt="Dual-screen demo: VoiceDial ESP32-S3 voice dictation into Mac editor, text selection, and one-tap GPT checklist formatting">
+  <img src="demo/voicedial.gif" width="540" alt="Dual-screen demo: VoiceDial ESP32-S3 voice dictation into Mac editor, text selection, and one-tap GPT checklist formatting">
+  &nbsp;
+  <img src="demo/hardware-demo.gif" width="240" alt="Real ESP32-S3-Touch-AMOLED-1.75C hardware close-up showing reactive speaking-face voice input">
 </p>
 
 <p align="center">
@@ -20,7 +22,7 @@
   <strong><a href="docs/ARCHITECTURE.md">📐 Architecture &amp; Wire Protocol</a></strong>
 </p>
 
-*Dual-screen workflow demo (synthesized English voice, rendered with the exact 466×466 firmware UI): tap **Mic** on VoiceDial to dictate into the Mac editor with live speaking-face feedback, highlight the transcript, tap **GPT** (`Right Cmd + Shift`) to reformat it into Markdown checkboxes, and tap **Enter** to commit.*
+*Left: dual-screen workflow demo (synthesized English voice, exact 466×466 firmware UI). Right: **real ESP32-S3-Touch-AMOLED-1.75C hardware capture** showing live speaking-face mouth animation driven by the onboard microphone.*
 
 ---
 
