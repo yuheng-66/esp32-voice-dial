@@ -9,9 +9,7 @@
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
 <p align="center">
-  <img src="demo/voicedial-cinetic.gif" width="540" alt="VoiceDial Cinetic 3.1 motion launch film: ESP32-S3 wireless voice dictation, in-place GPT checklist rewrite, and measured DSP footprint">
-  &nbsp;
-  <img src="demo/hardware-demo.gif" width="240" alt="Real ESP32-S3-Touch-AMOLED-1.75C hardware close-up showing reactive speaking-face voice input">
+  <img src="demo/voicedial-cinetic.gif" width="820" alt="VoiceDial Cinetic 3.1 motion launch film: ESP32-S3 wireless voice dictation, in-place GPT checklist rewrite, and measured DSP footprint">
 </p>
 
 <p align="center">
@@ -26,7 +24,7 @@
   <strong><a href="docs/ARCHITECTURE.md">📐 Architecture</a></strong>
 </p>
 
-*Left: Cinetic-style motion launch film ([interactive 60fps player](https://yuheng-66.github.io/esp32-voice-dial/launch.html) · [MP4](demo/voicedial-cinetic.mp4)). Right: **real ESP32-S3-Touch-AMOLED-1.75C hardware capture** showing live speaking-face mouth animation driven by the onboard microphone.*
+*Cinetic-style motion launch film ([interactive 60fps player](https://yuheng-66.github.io/esp32-voice-dial/launch.html) · [1280×720 MP4](demo/voicedial-cinetic.mp4)): tap **Mic** on VoiceDial to stream encrypted 16 kHz BLE audio into macOS, tap **GPT** (`Right Cmd + Shift`) to rewrite prose into Markdown checkboxes in place, and verify the measured hardware footprint.*
 
 ---
 
@@ -36,6 +34,16 @@
 - **Reactive Touchscreen UI & Quick `Enter`**: Dedicated `Enter` key, real-time mouth animation driven by onboard microphone amplitude, and tap-to-stop recording on a 466×466 round AMOLED display.
 - **Optional AI Quota & Agent HUD**: Pull-down header tracks 5-hour and weekly quota across **Codex**, **Gemini A / B**, and **Grok**; footer surfaces background agent status and completion chimes (deferred while recording).
 - **Battery-Aware Standby**: Automatically powers down after 5 minutes of inactivity on battery and wakes via the side `PWR` button.
+
+---
+
+## Real Hardware Capture
+
+<p align="center">
+  <img src="demo/hardware-demo.gif" width="320" alt="Real ESP32-S3-Touch-AMOLED-1.75C hardware close-up showing reactive speaking-face voice input">
+</p>
+
+*Unedited hardware close-up of the Waveshare ESP32-S3-Touch-AMOLED-1.75C displaying the live speaking-face animation driven by onboard microphone amplitude.*
 
 ---
 
