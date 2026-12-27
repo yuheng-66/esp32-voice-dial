@@ -9,7 +9,7 @@
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
 <p align="center">
-  <img src="demo/voicedial.gif" width="540" alt="Dual-screen demo: VoiceDial ESP32-S3 voice dictation into Mac editor, text selection, and one-tap GPT checklist formatting">
+  <img src="demo/voicedial-cinetic.gif" width="540" alt="VoiceDial Cinetic 3.1 motion launch film: ESP32-S3 wireless voice dictation, in-place GPT checklist rewrite, and measured DSP footprint">
   &nbsp;
   <img src="demo/hardware-demo.gif" width="240" alt="Real ESP32-S3-Touch-AMOLED-1.75C hardware close-up showing reactive speaking-face voice input">
 </p>
@@ -17,12 +17,16 @@
 <p align="center">
   <strong><a href="https://yuheng-66.github.io/esp32-voice-dial/">🌐 Live Interactive Simulator</a></strong>
   &nbsp;·&nbsp;
-  <strong><a href="demo/voicedial.mp4">▶ Watch 15s Demo Video with Voice Audio (1280×720 MP4)</a></strong>
+  <strong><a href="https://yuheng-66.github.io/esp32-voice-dial/launch.html">🎬 60fps Launch Film (Interactive)</a></strong>
   &nbsp;·&nbsp;
-  <strong><a href="docs/ARCHITECTURE.md">📐 Architecture &amp; Wire Protocol</a></strong>
+  <strong><a href="demo/voicedial-cinetic.mp4">▶ Launch MP4</a></strong>
+  &nbsp;·&nbsp;
+  <strong><a href="demo/voicedial.mp4">🔊 15s Voice Demo</a></strong>
+  &nbsp;·&nbsp;
+  <strong><a href="docs/ARCHITECTURE.md">📐 Architecture</a></strong>
 </p>
 
-*Left: dual-screen workflow demo (synthesized English voice, exact 466×466 firmware UI). Right: **real ESP32-S3-Touch-AMOLED-1.75C hardware capture** showing live speaking-face mouth animation driven by the onboard microphone.*
+*Left: Cinetic-style motion launch film ([interactive 60fps player](https://yuheng-66.github.io/esp32-voice-dial/launch.html) · [MP4](demo/voicedial-cinetic.mp4)). Right: **real ESP32-S3-Touch-AMOLED-1.75C hardware capture** showing live speaking-face mouth animation driven by the onboard microphone.*
 
 ---
 

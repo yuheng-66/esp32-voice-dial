@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VoiceDial — Cinetic 3.1 Launch Film Study (60 fps)</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --border: #e4e2da;
+    --ink: #111317; --muted: #6b7280; --accent: #0ea5e9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+    background: var(--bg); color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; padding: 14px;
+  }
+  .shell { width: 100%; max-width: 960px; }
+  .stage-wrap {
+    width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--border); box-shadow: 0 18px 48px rgba(15,23,42,0.10);
+    background: #f7f6f2; position: relative;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls {
+    margin-top: 12px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 14px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  }
+  button {
+    background: #111317; color: #fff; border: none; border-radius: 8px;
+    padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  button.sec {
+    background: #f1f0ea; color: #111317; border: 1px solid var(--border); font-weight: 500;
+  }
+  button.sec.active { background: #111317; color: #fff; border-color: #111317; }
+  input[type=range] { flex: 1; min-width: 140px; accent-color: #111317; }
+  .time { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); min-width: 86px; text-align: right; }
+  .beats { display: flex; gap: 6px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="stage-wrap">
+    <canvas id="cv" width="1280" height="720"></canvas>
+  </div>
+  <div class="controls">
+    <button id="btnPlay">Pause</button>
+    <button id="btnReplay" class="sec">Replay</button>
+    <input id="scrub" type="range" min="0" max="720" value="0" />
+    <span class="time" id="timeLbl">0.00s / 12.0s</span>
+    <div class="beats">
+      <button class="sec beat" data-f="0">1. Open</button>
+      <button class="sec beat" data-f="168">2. Dictate</button>
+      <button class="sec beat" data-f="360">3. Rewrite</button>
+      <button class="sec beat" data-f="516">4. Proof</button>
+      <button class="sec beat" data-f="636">5. Mark</button>
+      <button id="btnTheme" class="sec">Dark Mode</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const W = 1280, H = 720, TOTAL = 720; // 12.0s @ 60fps
+
+let frame = 0, playing = true, dark = false, lastTs = 0;
+
+// Cinetic-style spring & cubic easings
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const map = (v, a, b) => clamp((v - a) / (b - a));
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeInOutCubic = t => { t = clamp(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2; };
+const springOut = t => {
+  t = clamp(t);
+  return 1 - Math.exp(-6.5 * t) * Math.cos(10.5 * t);
+};
+
+function palette() {
+  return dark ? {
+    bg: "#0b0e14", fg: "#f4f6fa", muted: "#8b95a7",
+    card: "#141923", border: "#242d3d", pillBg: "#1a2232",
+    cyan: "#38bdf8", emerald: "#34d399", sel: "rgba(56,189,248,0.22)"
+  } : {
+    bg: "#f6f5f1", fg: "#111317", muted: "#646b78",
+    card: "#ffffff", border: "#e3e0d6", pillBg: "#eceae2",
+    cyan: "#0284c7", emerald: "#059669", sel: "rgba(2,132,199,0.16)"
+  };
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// Draw exact 466x466 VoiceDial hardware silhouette at (cx, cy) with radius R
+function drawHardware(cx, cy, R, mode, tSec, pressState) {
+  ctx.save();
+  // Drop shadow
+  ctx.shadowColor = dark ? "rgba(0,0,0,0.65)" : "rgba(15,23,42,0.18)";
+  ctx.shadowBlur = R * 0.28;
+  ctx.shadowOffsetY = R * 0.09;
+
+  // Brushed aluminum silver bezel
+  const grad = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  grad.addColorStop(0, "#e5e7eb");
+  grad.addColorStop(0.45, "#9ca3af");
+  grad.addColorStop(1, "#4b5563");
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.shadowColor = "transparent";
+
+  // Side PWR button
+  ctx.fillStyle = "#9ca3af";
+  roundRect(cx + R - 2, cy - R * 0.14, R * 0.06, R * 0.28, 4);
+  ctx.fill();
+
+  // AMOLED pure black screen
+  const scrR = R * 0.91;
+  ctx.beginPath();
+  ctx.arc(cx, cy, scrR, 0, Math.PI * 2);
+  ctx.fillStyle = "#04060a";
+  ctx.fill();
+
+  // Clip inside screen
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, scrR, 0, Math.PI * 2);
+  ctx.clip();
+
+  if (mode === "speaking") {
+    // Subtle cyan breathing audio ring
+    const amp = 0.55 + 0.45 * Math.abs(Math.sin(tSec * 11.5) * Math.cos(tSec * 4.3));
+    ctx.strokeStyle = `rgba(56,189,248,${0.25 + 0.45 * amp})`;
+    ctx.lineWidth = scrR * 0.032;
+    ctx.beginPath();
+    ctx.arc(cx, cy, scrR * 0.94, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Tilted iconic white pill eyes (matching real ESP32 firmware)
+    ctx.fillStyle = "#f8fafc";
+    for (const dir of [-1, 1]) {
+      ctx.save();
+      ctx.translate(cx + dir * scrR * 0.27, cy - scrR * 0.16);
+      ctx.rotate(0.24);
+      roundRect(-scrR * 0.095, -scrR * 0.23, scrR * 0.19, scrR * 0.46, scrR * 0.095);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Reactive mouth driven by live audio amplitude
+    const mh = scrR * (0.045 + 0.21 * amp);
+    const mw = scrR * (0.24 + 0.08 * amp);
+    ctx.fillStyle = "#f8fafc";
+    roundRect(cx - mw / 2, cy + scrR * 0.30 - mh / 2, mw, mh, mh / 2);
+    ctx.fill();
+
+    // Bottom status pill: Mic on
+    ctx.fillStyle = "rgba(56,189,248,0.18)";
+    roundRect(cx - scrR * 0.24, cy + scrR * 0.65, scrR * 0.48, scrR * 0.14, scrR * 0.07);
+    ctx.fill();
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = `600 ${Math.round(scrR * 0.085)}px -apple-system, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("● Mic on", cx, cy + scrR * 0.72);
+  } else {
+    // Standby / Keys mode: Quota header + 3 large touch keys (Mic, GPT, Enter)
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = `600 ${Math.round(scrR * 0.085)}px -apple-system, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("VoiceDial", cx, cy - scrR * 0.74);
+
+    // Mini quota bar
+    ctx.fillStyle = "#64748b";
+    ctx.font = `500 ${Math.round(scrR * 0.068)}px -apple-system, sans-serif`;
+    ctx.fillText("Codex 94%   ·   Gemini 88%   ·   Grok 92%", cx, cy - scrR * 0.56);
+
+    const drawKey = (kx, ky, kr, active, col, icon) => {
+      ctx.beginPath();
+      ctx.arc(kx, ky, kr, 0, Math.PI * 2);
+      ctx.fillStyle = active ? col : "#121826";
+      ctx.fill();
+      ctx.strokeStyle = active ? "#ffffff" : "#253047";
+      ctx.lineWidth = active ? 2.5 : 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = `700 ${Math.round(kr * 0.48)}px -apple-system, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(icon, kx, ky + 1);
+    };
+
+    const kr = scrR * 0.255;
+    drawKey(cx, cy - scrR * 0.16, kr, pressState === "mic", "rgba(14,165,233,0.42)", "MIC");
+    drawKey(cx - scrR * 0.34, cy + scrR * 0.30, kr, pressState === "gpt", "rgba(16,185,129,0.42)", "GPT");
+    drawKey(cx + scrR * 0.34, cy + scrR * 0.30, kr, pressState === "enter", "rgba(139,92,246,0.42)", "↵");
+
+    ctx.fillStyle = pressState === "gpt" ? "#34d399" : "#64748b";
+    ctx.font = `600 ${Math.round(scrR * 0.075)}px -apple-system, sans-serif`;
+    ctx.fillText(pressState === "gpt" ? "Right Cmd + Shift" : "BLE Ready", cx, cy + scrR * 0.75);
+  }
+  ctx.restore();
+
+  // Subtle glass specular arc
+  ctx.strokeStyle = "rgba(255,255,255,0.22)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, scrR * 0.985, -Math.PI * 0.78, -Math.PI * 0.22);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawFrame(f) {
+  const P = palette();
+  const t = f / 60;
+  ctx.fillStyle = P.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // =========================================================================
+  // BEAT 1 (0 - 150): "Speak into the dial." -> the "o" opens into the dial
+  // =========================================================================
+  if (f < 150) {
+    const enter = easeOutCubic(map(f, 0, 26));
+    const open = easeInOutCubic(map(f, 68, 128));
+    const fadeText = 1 - easeOutCubic(map(f, 108, 138));
+
+    // Kinetic phrase splits open horizontally as hardware scales out of center
+    const gap = open * 255;
+    ctx.save();
+    ctx.globalAlpha = enter * fadeText;
+    ctx.fillStyle = P.fg;
+    ctx.font = "700 68px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textBaseline = "middle";
+    const y0 = H / 2 + (1 - enter) * 26;
+
+    ctx.textAlign = "right";
+    ctx.fillText("Speak into", W / 2 - 14 - gap, y0);
+    ctx.textAlign = "left";
+    ctx.fillText("the dial.", W / 2 + 14 + gap, y0);
+    ctx.restore();
+
+    if (open > 0.01) {
+      const r = 18 + springOut(map(f, 70, 135)) * 168;
+      const press = f > 128 ? "mic" : null;
+      drawHardware(W / 2, H / 2, r, "keys", t, press);
+    }
+
+    // Subtle cue caption
+    if (f > 22 && f < 130) {
+      ctx.save();
+      ctx.globalAlpha = easeOutCubic(map(f, 22, 40)) * (1 - map(f, 105, 128));
+      ctx.fillStyle = P.muted;
+      ctx.font = "500 18px -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("A pocket ESP32-S3 wireless mic & BLE HID controller for macOS", W / 2, H / 2 + 235);
+      ctx.restore();
+    }
+    return;
+  }
+
+  // =========================================================================
+  // BEAT 2 (150 - 348): Live speaking face + BLE packet stream -> Mac editor
+  // =========================================================================
+  if (f < 348) {
+    const slide = easeInOutCubic(map(f, 150, 192));
+    const dialX = W / 2 - slide * 310;
+    const dialR = 186 - slide * 16;
+
+    // Top kinetic headline
+    ctx.save();
+    ctx.globalAlpha = easeOutCubic(map(f, 165, 195));
+    ctx.fillStyle = P.fg;
+    ctx.font = "700 34px -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("One tap. Encrypted BLE voice straight into Mac.", 72, 78);
+    ctx.fillStyle = P.muted;
+    ctx.font = "500 17px -apple-system, sans-serif";
+    ctx.fillText("16 kHz mono  →  86 B IMA ADPCM frames  →  Core Audio 48 kHz (BlackHole 2ch)", 72, 112);
+    ctx.restore();
+
+    // Flowing 86B BLE packets between dial and editor
+    if (slide > 0.5) {
+      const pktAlpha = map(f, 180, 205);
+      ctx.save();
+      ctx.globalAlpha = pktAlpha;
+      for (let i = 0; i < 4; i++) {
+        const prog = ((t * 1.6 + i * 0.25) % 1);
+        const px = (dialX + dialR + 18) + prog * (545 - (dialX + dialR + 18));
+        const py = H / 2 + Math.sin(prog * Math.PI * 2 + i) * 14;
+        ctx.fillStyle = P.cyan;
+        roundRect(px - 18, py - 9, 36, 18, 9);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 10px -apple-system, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("86B", px, py + 0.5);
+      }
+      ctx.restore();
+    }
+
+    drawHardware(dialX, H / 2 + 24, dialR, "speaking", t, null);
+
+    // Right Mac Editor card
+    const cardAlpha = easeOutCubic(map(f, 168, 205));
+    const cardX = 560 + (1 - cardAlpha) * 40;
+    ctx.save();
+    ctx.globalAlpha = cardAlpha;
+    roundRect(cardX, 170, 648, 430, 18);
+    ctx.fillStyle = P.card;
+    ctx.fill();
+    ctx.strokeStyle = P.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Window traffic lights
+    const dots = ["#ff5f56", "#ffbd2e", "#27c93f"];
+    dots.forEach((c, i) => {
+      ctx.beginPath(); ctx.arc(cardX + 26 + i * 20, 198, 6, 0, Math.PI * 2);
+      ctx.fillStyle = c; ctx.fill();
+    });
+    ctx.fillStyle = P.muted;
+    ctx.font = "600 14px -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("Release_Notes.md  —  macOS Editor", cardX + 94, 203);
+
+    // Live dictation typing
+    const full = "Finalize the BLE audio ring buffer, verify Core Audio latency under 50 ms, and publish the release notes.";
+    const chars = Math.floor(clamp(map(f, 195, 315)) * full.length);
+    const shown = full.slice(0, chars);
+
+    ctx.fillStyle = P.fg;
+    ctx.font = "600 28px -apple-system, sans-serif";
+    wrapText(shown + (f % 30 < 15 ? "|" : ""), cardX + 36, 275, 576, 44);
+
+    // Bottom live status badge
+    roundRect(cardX + 36, 535, 250, 36, 18);
+    ctx.fillStyle = P.pillBg; ctx.fill();
+    ctx.fillStyle = P.cyan;
+    ctx.font = "600 13px -apple-system, sans-serif";
+    ctx.fillText("● Live BLE Audio Stream Active", cardX + 56, 558);
+    ctx.restore();
+    return;
+  }
+
+  // =========================================================================
+  // BEAT 3 (348 - 504): Tap GPT -> Prose rewrites IN PLACE into checkboxes
+  // =========================================================================
+  if (f < 504) {
+    const dialX = W / 2 - 310;
+    const dialR = 170;
+    const sel = easeOutCubic(map(f, 348, 376));
+    const hitGpt = f >= 384 && f < 424;
+    const rewrite = easeInOutCubic(map(f, 405, 455));
+
+    // Headline changes verb IN PLACE
+    ctx.fillStyle = P.fg;
+    ctx.font = "700 34px -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("Tap GPT. Rewrite in place.", 72, 78);
+    ctx.fillStyle = P.emerald;
+    ctx.font = "600 17px -apple-system, sans-serif";
+    ctx.fillText("BLE HID Shortcut: Right Command + Right Shift  →  Structured Markdown", 72, 112);
+
+    drawHardware(dialX, H / 2 + 24, dialR, "keys", t, hitGpt ? "gpt" : (f > 468 ? "enter" : null));
+
+    const cardX = 560;
+    roundRect(cardX, 170, 648, 430, 18);
+    ctx.fillStyle = P.card; ctx.fill();
+    ctx.strokeStyle = hitGpt ? P.emerald : P.border;
+    ctx.lineWidth = hitGpt ? 2.5 : 1.5;
+    ctx.stroke();
+
+    const dots = ["#ff5f56", "#ffbd2e", "#27c93f"];
+    dots.forEach((c, i) => {
+      ctx.beginPath(); ctx.arc(cardX + 26 + i * 20, 198, 6, 0, Math.PI * 2);
+      ctx.fillStyle = c; ctx.fill();
+    });
+    ctx.fillStyle = P.muted;
+    ctx.font = "600 14px -apple-system, sans-serif";
+    ctx.fillText("Release_Notes.md  —  macOS Editor", cardX + 94, 203);
+
+    if (rewrite < 0.5) {
+      // Selected prose fading out as GPT triggers
+      ctx.save();
+      ctx.globalAlpha = 1 - rewrite * 2;
+      ctx.fillStyle = P.sel;
+      roundRect(cardX + 28, 244, 592 * sel, 146, 10);
+      ctx.fill();
+      ctx.fillStyle = P.fg;
+      ctx.font = "600 28px -apple-system, sans-serif";
+      wrapText("Finalize the BLE audio ring buffer, verify Core Audio latency under 50 ms, and publish the release notes.", cardX + 36, 275, 576, 44);
+      ctx.restore();
+    } else {
+      // Structured checkboxes spring in with Cinetic stagger
+      const items = [
+        "Finalize BLE audio ring buffer",
+        "Verify Core Audio latency (< 50 ms)",
+        "Publish release notes"
+      ];
+      items.forEach((txt, i) => {
+        const st = springOut(map(f, 430 + i * 9, 466 + i * 9));
+        const y = 262 + i * 74 + (1 - st) * 24;
+        ctx.save();
+        ctx.globalAlpha = clamp(st);
+        roundRect(cardX + 34, y - 24, 580, 56, 12);
+        ctx.fillStyle = P.pillBg; ctx.fill();
+        // Checkmark box
+        roundRect(cardX + 52, y - 10, 26, 26, 6);
+        ctx.fillStyle = P.emerald; ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 16px -apple-system, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("✓", cardX + 65, y + 3);
+        ctx.textAlign = "left";
+        ctx.fillStyle = P.fg;
+        ctx.font = "600 22px -apple-system, sans-serif";
+        ctx.fillText(txt, cardX + 94, y + 4);
+        ctx.restore();
+      });
+    }
+    return;
+  }
+
+  // =========================================================================
+  // BEAT 4 (504 - 624): Measured Engineering Proof (Staggered Big Numbers)
+  // =========================================================================
+  if (f < 624) {
+    const enter = easeOutCubic(map(f, 504, 534));
+    ctx.save();
+    ctx.globalAlpha = enter;
+    ctx.fillStyle = P.muted;
+    ctx.font = "600 18px -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("MEASURED HARDWARE & DSP FOOTPRINT", 88, 124);
+    ctx.fillStyle = P.fg;
+    ctx.font = "700 44px -apple-system, sans-serif";
+    ctx.fillText("Built end-to-end. Verified in C11 CI.", 88, 178);
+    ctx.restore();
+
+    const stats = [
+      { val: "34.3 dB", lbl: "IMA ADPCM Sine-Wave SNR", sub: "16 kHz → 48 kHz 3× linear upsampling", col: P.cyan },
+      { val: "86 B", lbl: "Encrypted BLE GATT Frame", sub: "Lock-free SPSC ring · 0 drops", col: P.emerald },
+      { val: "46.5 KiB", lbl: "ESP32-S3 Static RAM", sub: "1.16 MiB Flash · 6/6 C11 tests pass", col: P.fg }
+    ];
+
+    stats.forEach((st, i) => {
+      const p = springOut(map(f, 520 + i * 14, 565 + i * 14));
+      const x = 88 + i * 380;
+      const y = 260 + (1 - p) * 42;
+      ctx.save();
+      ctx.globalAlpha = clamp(p);
+      roundRect(x, y, 350, 290, 20);
+      ctx.fillStyle = P.card; ctx.fill();
+      ctx.strokeStyle = P.border; ctx.lineWidth = 1.5; ctx.stroke();
+
+      ctx.fillStyle = st.col;
+      ctx.font = "800 58px -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(st.val, x + 30, y + 112);
+
+      ctx.fillStyle = P.fg;
+      ctx.font = "700 20px -apple-system, sans-serif";
+      ctx.fillText(st.lbl, x + 30, y + 178);
+
+      ctx.fillStyle = P.muted;
+      ctx.font = "500 15px -apple-system, sans-serif";
+      ctx.fillText(st.sub, x + 30, y + 214);
+      ctx.restore();
+    });
+    return;
+  }
+
+  // =========================================================================
+  // BEAT 5 (624 - 720): Clean Final Product Mark
+  // =========================================================================
+  const p = springOut(map(f, 624, 672));
+  drawHardware(W / 2, H / 2 - 78, 128 * clamp(p, 0.2, 1.05), "speaking", t, null);
+
+  ctx.save();
+  ctx.globalAlpha = easeOutCubic(map(f, 640, 672));
+  ctx.fillStyle = P.fg;
+  ctx.font = "800 64px -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("VoiceDial", W / 2, H / 2 + 128);
+
+  ctx.fillStyle = P.muted;
+  ctx.font = "500 21px -apple-system, sans-serif";
+  ctx.fillText("ESP32-S3-Touch-AMOLED  ·  BLE HID + GATT  ·  Native macOS Swift", W / 2, H / 2 + 176);
+
+  ctx.fillStyle = P.cyan;
+  ctx.font = "600 17px -apple-system, monospace";
+  ctx.fillText("github.com/yuheng-66/esp32-voice-dial", W / 2, H / 2 + 218);
+  ctx.restore();
+}
+
+function wrapText(text, x, y, maxW, lineH) {
+  const words = text.split(" ");
+  let line = "", cy = y;
+  for (let i = 0; i < words.length; i++) {
+    const test = line + words[i] + " ";
+    if (ctx.measureText(test).width > maxW && i > 0) {
+      ctx.fillText(line.trim(), x, cy);
+      line = words[i] + " ";
+      cy += lineH;
+    } else {
+      line = test;
+    }
+  }
+  ctx.fillText(line.trim(), x, cy);
+}
+
+const scrub = document.getElementById("scrub");
+const timeLbl = document.getElementById("timeLbl");
+const btnPlay = document.getElementById("btnPlay");
+
+function syncUI() {
+  scrub.value = Math.floor(frame);
+  timeLbl.textContent = `${(frame / 60).toFixed(2)}s / 12.0s`;
+  btnPlay.textContent = playing ? "Pause" : "Play";
+}
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(50, ts - lastTs);
+  lastTs = ts;
+  if (playing) {
+    frame = (frame + dt * 0.06) % TOTAL;
+  }
+  drawFrame(frame);
+  syncUI();
+  requestAnimationFrame(loop);
+}
+
+btnPlay.onclick = () => { playing = !playing; syncUI(); };
+document.getElementById("btnReplay").onclick = () => { frame = 0; playing = true; syncUI(); };
+scrub.oninput = e => { playing = false; frame = Number(e.target.value); drawFrame(frame); syncUI(); };
+document.querySelectorAll(".beat").forEach(b => {
+  b.onclick = () => { frame = Number(b.dataset.f); playing = true; syncUI(); };
+});
+document.getElementById("btnTheme").onclick = e => {
+  dark = !dark;
+  e.target.textContent = dark ? "Light Mode" : "Dark Mode";
+  drawFrame(frame);
+};
+window.addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); playing = !playing; }
+  if (e.code === "ArrowRight") { playing = false; frame = (frame + (e.shiftKey ? 6 : 1)) % TOTAL; }
+  if (e.code === "ArrowLeft") { playing = false; frame = (frame - (e.shiftKey ? 6 : 1) + TOTAL) % TOTAL; }
+  drawFrame(frame); syncUI();
+});
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
