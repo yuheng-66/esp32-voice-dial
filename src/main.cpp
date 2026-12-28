@@ -10,6 +10,10 @@
 #include "ScreenAssets.h"
 #if defined(TOUCH_KEYBOARD_BLE_MIC)
 #include "BleAudioStream.h"
+#include "CompanionFace.h"
+#include "MacroDeck.h"
+#include "OrbitRenderer.h"
+#include "PageController.h"
 #endif
 #if defined(TOUCH_KEYBOARD_USB_MIC)
 #include <USBHIDKeyboard.h>
@@ -117,6 +121,17 @@ constexpr uint32_t micWindowMs = 2 * 60 * 1000;
 constexpr uint32_t micStartFeedbackMs = 120;
 constexpr uint32_t micConnectionWaitMs = 3000;
 constexpr uint32_t faceFadeOutMs = 200;
+constexpr uint32_t companionSleepIdleMs = 45 * 1000;
+constexpr uint32_t colorCyan = 0x64E9FFu;
+constexpr uint32_t colorPurple = 0xA78BFAu;
+constexpr uint32_t colorGreen = 0x5EF2B5u;
+constexpr uint32_t colorAmber = 0xFFB454u;
+constexpr uint32_t colorRed = 0xFF5C72u;
+
+voicedial::OrbitRenderer orbitRenderer;
+voicedial::CompanionFace companionFace;
+voicedial::PageController pageController;
+voicedial::MacroDeck macroDeck;
 #endif
 
 BLECharacteristic* keyboardInput;
@@ -315,10 +330,42 @@ constexpr WeeklyQuotas unavailableQuotas{-1, -1, -1, -1};
 constexpr int quotaDisabled = 1001;
 constexpr int quotaMissing = 1002;
 constexpr const char* quotaNames[] = {"Codex", "Gemini A", "Gemini B", "Grok"};
-constexpr uint32_t quotaColors[] = {accentColor, 0xCF9BFFu, 0xCF9BFFu, 0xE6EDF5u};
+constexpr uint32_t quotaColors[] = {colorCyan, colorPurple, colorPurple, 0xE6EDF5u};
+
+bool isQuotaMissing(int value) {
+  return value < 0 || value == quotaMissing || value == quotaDisabled;
+}
+
+uint32_t quotaAccentColor(size_t slot, int value) {
+  if (isQuotaMissing(value)) return 0x4E6474u;
+  if (value < 100) return colorRed;    // < 10.0%
+  if (value < 200) return colorAmber;  // < 20.0%
+  return quotaColors[slot];
+}
+
+void drawQuotaBar(M5GFX& display, int x, int y, int w, int h, int value, uint32_t color) {
+  if (isQuotaMissing(value)) {
+    display.fillRoundRect(x, y, w, h, h / 2, 0x131E26u);
+    for (int dx = x + 3; dx + 4 <= x + w - 3; dx += 8) {
+      display.drawFastHLine(dx, y + h / 2, 4, 0x3B4F5Eu);
+    }
+    return;
+  }
+  if (value == 0) {
+    display.fillRoundRect(x, y, w, h, h / 2, 0x1D1116u);
+    display.drawRoundRect(x, y, w, h, h / 2, colorRed);
+    return;
+  }
+  display.fillRoundRect(x, y, w, h, h / 2, 0x162530u);
+  const int clamped = value > 1000 ? 1000 : value;
+  int fillW = (w * clamped + 999) / 1000;
+  if (fillW < h) fillW = h;
+  if (fillW > w) fillW = w;
+  display.fillRoundRect(x, y, fillW, h, h / 2, color);
+}
 
 void formatQuota(int value, char (&text)[10]) {
-  if (value == quotaDisabled) snprintf(text, sizeof(text), "Disabled");
+  if (value == quotaDisabled) snprintf(text, sizeof(text), "Off");
   else if (value < 0 || value == quotaMissing) snprintf(text, sizeof(text), "--");
   else if (value > 0 && value < 10) snprintf(text, sizeof(text), "0.%d%%", value);
   else snprintf(text, sizeof(text), "%d%%", (value + 5) / 10);
@@ -326,77 +373,90 @@ void formatQuota(int value, char (&text)[10]) {
 
 void drawWeeklyQuotas(const WeeklyQuotas& values) {
   auto& display = M5.Display;
-  display.fillRoundRect(90, 47, 286, 61, 17, panelColor);
-  display.drawRoundRect(90, 47, 286, 61, 17, panelBorder);
+  display.startWrite();
+  display.fillRoundRect(90, 47, 286, 62, 16, panelColor);
+  display.drawRoundRect(90, 47, 286, 62, 16, panelBorder);
   display.setTextDatum(middle_center);
   display.setTextSize(1);
-  display.setTextColor(0xAABFCEu);
-  display.drawString("Weekly limit | Left  >", 233, 59, &lgfx::fonts::FreeSansBold9pt7b);
-  const auto* labelFont = &lgfx::fonts::FreeSansBold9pt7b;
-  const auto* valueFont = &lgfx::fonts::FreeSansBold12pt7b;
-  display.setTextColor(0xDFEDF3u);
-  display.drawString("Codex", 125, 78, labelFont);
-  display.drawString("Gemini", 233, 78, labelFont);
-  display.drawString("Grok", 341, 78, labelFont);
-  display.drawFastVLine(161, 71, 29, panelBorder);
-  display.drawFastVLine(233, 88, 12, panelBorder);
-  display.drawFastVLine(305, 71, 29, panelBorder);
+  display.setTextColor(0x8FA8B8u);
+  display.drawString("AI Quota | Weekly  >", 233, 59, &lgfx::fonts::FreeSansBold9pt7b);
+
+  constexpr const char* shortNames[] = {"CDX", "GEM A", "GEM B", "GRK"};
   for (size_t slot = 0; slot < values.size(); ++slot) {
-    const int x = 125 + 72 * slot;
+    const int colX = 102 + static_cast<int>(slot) * 67;
+    const int colW = 60;
+    const uint32_t c = quotaAccentColor(slot, values[slot]);
+
+    display.setTextDatum(middle_left);
+    display.setTextSize(1.0f);
+    display.setTextColor(0xCFE0EAu);
+    display.drawString(shortNames[slot], colX, 77);
+
     char percent[10];
     formatQuota(values[slot], percent);
-    int valueX = x;
-    const lgfx::IFont* font = valueFont;
-    if (slot == 1 || slot == 2) {
-      const char* account = slot == 1 ? "A" : "B";
-      const int accountWidth = display.textWidth(account, labelFont);
-      constexpr int gap = 4;
-      if (accountWidth + gap + display.textWidth(percent, font) > 66) font = labelFont;
-      const int valueWidth = display.textWidth(percent, font);
-      const int left = x - (accountWidth + gap + valueWidth) / 2;
-      display.setTextColor(0xDFEDF3u);
-      display.drawString(account, left + accountWidth / 2, 96, labelFont);
-      valueX = left + accountWidth + gap + valueWidth / 2;
-    }
-    display.setTextColor(quotaColors[slot]);
-    display.drawString(percent, valueX, 96, font);
+    display.setTextDatum(middle_right);
+    display.setTextColor(c);
+    display.drawString(percent, colX + colW, 77);
+
+    drawQuotaBar(display, colX, 90, colW, 8, values[slot], c);
   }
+  display.endWrite();
 }
 
-void drawQuotaDetails(const WeeklyQuotas& weekly, const WeeklyQuotas& fiveHour) {
+void drawQuotaDetails(const WeeklyQuotas& weekly, const WeeklyQuotas& fiveHour, bool showFiveHour) {
   auto& display = M5.Display;
-  const auto* heading = &lgfx::fonts::FreeSansBold18pt7b;
+  const auto* heading = &lgfx::fonts::FreeSansBold12pt7b;
   const auto* label = &lgfx::fonts::FreeSansBold12pt7b;
   const auto* small = &lgfx::fonts::FreeSansBold9pt7b;
-  constexpr int weeklyX = 270, fiveHourX = 358;
+  const WeeklyQuotas& active = showFiveHour ? fiveHour : weekly;
+
+  display.startWrite();
   display.fillScreen(TFT_BLACK);
   display.drawCircle(233, 233, 231, 0x24333Cu);
   display.setTextSize(1);
   display.setTextDatum(middle_center);
-  display.setTextColor(0xDFEDF3u);
-  display.drawString("Usage left", 233, 70, heading);
-  display.setTextColor(0xAABFCEu);
-  display.drawString("Weekly", weeklyX, 112, small);
-  display.drawString("5 hours", fiveHourX, 112, small);
-  for (size_t i = 0; i < weekly.size(); ++i) {
-    const int y = 152 + 59 * i;
-    display.fillRoundRect(62, y - 22, 342, 44, 12, panelColor);
+  display.setTextColor(0xE6F2F8u);
+  display.drawString("AI Usage Left", 233, 56, heading);
+
+  // Weekly / 5h Segmented Toggle
+  display.fillRoundRect(123, 76, 220, 32, 16, panelColor);
+  display.drawRoundRect(123, 76, 220, 32, 16, panelBorder);
+  const int pillX = showFiveHour ? 235 : 127;
+  display.fillRoundRect(pillX, 79, 104, 26, 13, 0x163240u);
+  display.drawRoundRect(pillX, 79, 104, 26, 13, colorCyan);
+  display.setTextColor(showFiveHour ? 0x7F99AAu : 0xFFFFFFu);
+  display.drawString("Weekly", 179, 92, small);
+  display.setTextColor(showFiveHour ? 0xFFFFFFu : 0x7F99AAu);
+  display.drawString("5 Hours", 287, 92, small);
+
+  for (size_t i = 0; i < active.size(); ++i) {
+    const int y = 124 + 58 * static_cast<int>(i);
+    const int val = active[i];
+    const uint32_t c = quotaAccentColor(i, val);
+    const uint32_t border = (!isQuotaMissing(val) && val < 100) ? colorRed
+                          : (!isQuotaMissing(val) && val < 200 ? colorAmber : panelBorder);
+    display.fillRoundRect(68, y, 330, 48, 14, panelColor);
+    display.drawRoundRect(68, y, 330, 48, 14, border);
+
     display.setTextDatum(middle_left);
-    display.setTextColor(0xDFEDF3u);
-    display.drawString(quotaNames[i], 79, y, label);
-    display.setTextDatum(middle_center);
+    display.setTextColor(0xE6F2F8u);
+    display.drawString(quotaNames[i], 84, y + 18, label);
+
     char text[10];
-    formatQuota(weekly[i], text);
-    display.setTextColor(quotaColors[i]);
-    display.drawString(text, weeklyX, y, label);
-    formatQuota(fiveHour[i], text);
-    display.setTextColor(fiveHour[i] < 0 || fiveHour[i] >= quotaDisabled ? 0xAABFCEu : quotaColors[i]);
-    display.drawString(text, fiveHourX, y, fiveHour[i] == quotaDisabled ? small : label);
+    formatQuota(val, text);
+    display.setTextDatum(middle_right);
+    display.setTextColor(c);
+    display.drawString(text, 382, y + 18, label);
+
+    drawQuotaBar(display, 84, y + 33, 298, 7, val, c);
   }
-  display.fillRoundRect(161, 384, 144, 41, 15, panelColor);
-  display.drawRoundRect(161, 384, 144, 41, 15, panelBorder);
+
+  display.fillRoundRect(161, 376, 144, 38, 15, panelColor);
+  display.drawRoundRect(161, 376, 144, 38, 15, panelBorder);
+  display.setTextDatum(middle_center);
   display.setTextColor(0xDFEDF3u);
-  display.drawString("Back", 233, 405, label);
+  display.drawString("Back", 233, 395, label);
+  display.endWrite();
 }
 
 void drawBotStatus(const char* name, bool completed, const char* status) {
@@ -620,69 +680,36 @@ void updateMicLevel() {
 #endif
 
 #if defined(TOUCH_KEYBOARD_BLE_MIC)
-int shownVoiceLevel = -1;
-
-int faceLevelForPeak(uint32_t peak) {
-  // The six-bar meter measures recording strength. The face moves at ordinary speech levels.
-  constexpr uint32_t thresholds[] = {520, 730, 1000, 1400, 1950, 2800};
-  int level = 0;
-  for (const auto threshold : thresholds) {
-    if (peak < threshold) break;
-    ++level;
-  }
-  return level;
-}
-
-void drawSpeakingFace(int level, bool blink, uint8_t brightness) {
-  auto& display = M5.Display;
-  constexpr int heights[] = {6, 25, 43, 62, 81, 100, 118};
-  const int height = heights[level];
-  const int width = 84 + 8 * level;
-  const uint32_t ink = static_cast<uint32_t>(brightness) * 0x010101u;
-  display.startWrite();
-  for (int eye = 0; eye < 2; ++eye) {
-    const int x = 147 + eye * 172;
-    const int nominalY = 160 + eye * 24;
-    const int y = nominalY - level * (eye == 0 ? 3 : 2);
-    display.fillRect(x - 59, nominalY - 104, 118, 188, TFT_BLACK);
-    if (blink) {
-      display.fillRoundRect(x - 30, y - 6, 60, 12, 6, ink);
-      continue;
-    }
-    const int top = y - 40 - level;
-    const int bottom = y + 38 + level;
-    const int shift = 15 - level;
-    display.fillCircle(x + shift, top, 29, ink);
-    display.fillCircle(x - shift, bottom, 29, ink);
-    display.fillTriangle(x + shift - 27, top - 8, x + shift + 27, top + 8,
-                         x - shift - 27, bottom - 8, ink);
-    display.fillTriangle(x + shift + 27, top + 8, x - shift - 27, bottom - 8,
-                         x - shift + 27, bottom + 8, ink);
-  }
-  display.fillRect(167, 295, 132, 118, TFT_BLACK);
-  display.fillRoundRect(233 - width / 2, 295, width, height, height / 2, ink);
-  display.endWrite();
-}
-#endif
-
-#if defined(TOUCH_KEYBOARD_BLE_MIC)
 void drawButtonFrame(const Button& button, bool active = false) {
-  const uint32_t idleColor = &button == &buttons[0] ? 0x3E6571u :
-      (&button == &buttons[1] ? 0x4D6264u : 0x654F77u);
-  M5.Display.drawCircle(button.x, button.y, frameRadius, active ? accentColor : idleColor);
+  const bool isPrimary = (&button == &buttons[0]);
+  const uint32_t idleColor = isPrimary ? 0x56B8CCu
+      : (&button == &buttons[1] ? 0x3D555Cu : 0x524566u);
+  M5.Display.drawCircle(button.x, button.y, frameRadius, active ? colorCyan : idleColor);
+  if (isPrimary) {
+    // Primary Mic key gets a refined double-ring instrument bezel for clear visual hierarchy.
+    M5.Display.drawCircle(button.x, button.y, frameRadius + 3,
+                          active ? colorCyan : 0x1E4B57u);
+  }
 }
-#endif
 
 void drawButton(const Button& button, bool active);
 
 bool drawHome() {
   auto& display = M5.Display;
-#if defined(TOUCH_KEYBOARD_BLE_MIC)
   display.fillScreen(TFT_BLACK);
   for (const auto& button : buttons) drawButton(button, false);
+  orbitRenderer.reset();
+  drawBattery();
+  drawName();
+  pageController.drawPageIndicator(display);
+  return true;
+}
 #else
+void drawButton(const Button& button, bool active);
+
+bool drawHome() {
+  auto& display = M5.Display;
   if (!display.drawPng(idleScreenPng, sizeof(idleScreenPng), 0, 0)) return false;
-#endif
   display.drawCircle(233, 233, 231, 0x24333Cu);
   drawBattery();
   drawName();
@@ -691,6 +718,7 @@ bool drawHome() {
 #endif
   return true;
 }
+#endif
 
 void drawButton(const Button& button, bool active) {
   const auto& image = active ? button.pressed : button.idle;
@@ -712,55 +740,22 @@ void drawButton(const Button& button, bool active) {
 #endif
 }
 
-#if defined(TOUCH_KEYBOARD_BLE_MIC)
-void updateSpeakingFace() {
-  static uint32_t speechPeak = 0;
-  static uint32_t frameAt = 0;
-  static uint32_t startedAt = 0;
-  static bool eyesClosed = false;
-  static uint8_t previousBrightness = 0;
-  const uint32_t now = millis();
-  if (shownVoiceLevel < 0) {
-    M5.Display.fillScreen(TFT_BLACK);
-    startedAt = now;
-    speechPeak = 0;
-    previousBrightness = 0;
-  }
-  const uint32_t peak = ble_audio::peakLevel();
-  if (peak > speechPeak) speechPeak = peak;
-  if (shownVoiceLevel >= 0 && now - frameAt < 60) return;
-  frameAt = now;
-  const int level = faceLevelForPeak(speechPeak);
-  speechPeak = 0;
-  const bool blink = (now - startedAt) % 4100 >= 3920;
-  const uint32_t elapsed = now - startedAt;
-  const uint8_t brightness = elapsed >= micStartFeedbackMs ? 255 :
-      96 + (159 * elapsed) / micStartFeedbackMs;
-  if (level != shownVoiceLevel || blink != eyesClosed || brightness != previousBrightness) {
-    shownVoiceLevel = level;
-    eyesClosed = blink;
-    previousBrightness = brightness;
-    drawSpeakingFace(level, blink, brightness);
-  }
-}
-#endif
-
-void sendTap(const Button& button, KeyboardLink link) {
+void sendKeyReport(uint8_t modifiers, uint8_t key, KeyboardLink link) {
 #if defined(TOUCH_KEYBOARD_USB_MIC)
   if (link == KeyboardLink::Usb) {
     KeyReport pressed{};
-    pressed.modifiers = button.modifiers;
-    pressed.keys[0] = button.key;
+    pressed.modifiers = modifiers;
+    pressed.keys[0] = key;
     usbKeyboard.sendReport(&pressed);
     delay(40);
     KeyReport released{};
     usbKeyboard.sendReport(&released);
-    Serial.printf("KEY mod=%02X usage=%02X USB\n", button.modifiers, button.key);
+    Serial.printf("KEY mod=%02X usage=%02X USB\n", modifiers, key);
     return;
   }
 #endif
   if (link != KeyboardLink::Bluetooth) return;
-  uint8_t pressed[8] = {button.modifiers, 0, button.key};
+  uint8_t pressed[8] = {modifiers, 0, key};
   keyboardInput->setValue(pressed, sizeof(pressed));
   keyboardInput->notify();
   delay(40);
@@ -768,7 +763,11 @@ void sendTap(const Button& button, KeyboardLink link) {
   uint8_t released[8]{};
   keyboardInput->setValue(released, sizeof(released));
   if (connected && encrypted) keyboardInput->notify();
-  Serial.printf("KEY mod=%02X usage=%02X\n", button.modifiers, button.key);
+  Serial.printf("KEY mod=%02X usage=%02X\n", modifiers, key);
+}
+
+void sendTap(const Button& button, KeyboardLink link) {
+  sendKeyReport(button.modifiers, button.key, link);
 }
 
 enum class TouchSample { Error, Released, Pressed };
@@ -802,7 +801,7 @@ TouchSample readTouch(int& x, int& y) {
 }
 
 void reportStatus() {
-  Serial.printf("%s display=%dx%d theme=oled-voicedial battery=%d charging=%d touch_reads=%lu touch_errors=%lu touch_presses=%lu connected=%d encrypted=%d subscribed=%d\n",
+  Serial.printf("%s display=%dx%d theme=oled-voicedial-orbit battery=%d charging=%d touch_reads=%lu touch_errors=%lu touch_presses=%lu connected=%d encrypted=%d subscribed=%d\n",
                 keyboardStarted ? "TOUCH_BLE_KEYBOARD_READY" : "TOUCH_BLE_KEYBOARD_ERROR",
                 M5.Display.width(), M5.Display.height(), battery.level, battery.charging,
                 static_cast<unsigned long>(touchReads), static_cast<unsigned long>(touchErrors),
@@ -872,9 +871,19 @@ void setup() {
 
 void loop() {
   static uint32_t lastActivityAt = millis();
+  static uint32_t lastInteractionAt = millis();
   static bool previousFace = false;
   static bool quotaDetailsVisible = false;
   static bool previousQuotaDetails = false;
+#if defined(TOUCH_KEYBOARD_BLE_MIC)
+  static voicedial::UiPage previousPage = voicedial::UiPage::Home;
+  static bool quotaTabFiveHour = false;
+  static bool previousQuotaTabFiveHour = false;
+  static bool companionOverlay = false;
+  static int highlightedMacro = -1;
+  static uint32_t highlightedMacroAt = 0;
+  static bool suppressTapAfterWake = false;
+#endif
   if (Serial.available()) {
     const int command = Serial.read();
     if (command == '?') reportStatus();
@@ -887,7 +896,13 @@ void loop() {
     const BatteryState reading = readBattery();
     const bool redraw = reading.level != battery.level || reading.charging != battery.charging;
     battery = reading;
-    if (redraw && !previousFace && !quotaDetailsVisible) drawBattery();
+    if (redraw && !previousFace && !quotaDetailsVisible
+#if defined(TOUCH_KEYBOARD_BLE_MIC)
+        && pageController.currentPage() == voicedial::UiPage::Home
+#endif
+    ) {
+      drawBattery();
+    }
   }
   const auto link = keyboardLink();
   char status[32];
@@ -939,7 +954,12 @@ void loop() {
   if (recording || closingElapsed >= faceFadeOutMs) faceClosing = false;
   if (!recording) controlsVisible = false;
   recordingControls = recording && controlsVisible;
-  fullScreenFace = faceClosing || (recording && !controlsVisible);
+  if (recording || micButton != nullptr) {
+    companionOverlay = false;
+    if (pageController.currentPage() != voicedial::UiPage::Home) {
+      pageController.setPage(voicedial::UiPage::Home);
+    }
+  }
   completed = dashboardStatus(link == KeyboardLink::Bluetooth, micButton || recording || faceClosing,
                               status, weeklyQuotas, fiveHourQuotas, runningBot);
   if (micFailed && transitionNow - micFailureAt >= micConnectionWaitMs) micFailed = false;
@@ -948,6 +968,32 @@ void loop() {
     snprintf(status, sizeof(status), "%s", micFailed ? "Mic offline" : "Connecting mic");
   }
   if (recordingControls) snprintf(status, sizeof(status), "Mic on  >");
+
+  if (recording || completed || runningBot[0]) {
+    lastInteractionAt = transitionNow;
+  }
+  const bool isSleeping = !recording && !completed && !runningBot[0] &&
+                          (transitionNow - lastInteractionAt >= companionSleepIdleMs);
+  voicedial::FaceExpression activeExpression = voicedial::FaceExpression::Idle;
+  voicedial::OrbitMode activeOrbitMode = voicedial::OrbitMode::Idle;
+  if (recording) {
+    activeExpression = voicedial::FaceExpression::Speaking;
+    activeOrbitMode = voicedial::OrbitMode::Recording;
+  } else if (completed) {
+    activeExpression = voicedial::FaceExpression::Done;
+    activeOrbitMode = voicedial::OrbitMode::Done;
+  } else if (runningBot[0]) {
+    activeExpression = voicedial::FaceExpression::Working;
+    activeOrbitMode = voicedial::OrbitMode::Working;
+  } else if (isSleeping) {
+    activeExpression = voicedial::FaceExpression::Sleeping;
+    activeOrbitMode = voicedial::OrbitMode::Sleeping;
+  }
+
+  quotaDetailsVisible = pageController.currentPage() == voicedial::UiPage::QuotaDetails;
+  fullScreenFace = faceClosing || (recording && !controlsVisible) ||
+      (!quotaDetailsVisible && pageController.currentPage() == voicedial::UiPage::Home &&
+       companionOverlay);
 #elif defined(TOUCH_KEYBOARD_USB_MIC)
   recording = usb_audio::isStreaming();
 #endif
@@ -962,36 +1008,77 @@ void loop() {
   static bool previousRecordingControls = false;
   static const Button* highlighted = nullptr;
   static uint32_t highlightedAt = 0;
+
+#if defined(TOUCH_KEYBOARD_BLE_MIC)
+  const auto currentPage = pageController.currentPage();
+  const bool pageChanged = currentPage != previousPage;
+  const bool restoringHome = !fullScreenFace && currentPage == voicedial::UiPage::Home &&
+      (previousFace || pageChanged || (previousRecordingControls && !recordingControls));
+#else
   const bool restoringHome = !fullScreenFace && !quotaDetailsVisible &&
       (previousFace || previousQuotaDetails || (previousRecordingControls && !recordingControls));
+#endif
+
   if (fullScreenFace) {
     highlighted = nullptr;
 #if defined(TOUCH_KEYBOARD_BLE_MIC)
+    const bool enteringFace = !previousFace;
+    if (enteringFace) {
+      M5.Display.fillScreen(TFT_BLACK);
+      companionFace.reset();
+      orbitRenderer.reset();
+    }
     if (faceClosing) {
-      if (!previousFace) M5.Display.fillScreen(TFT_BLACK);
       const int fadeFrame = closingElapsed / 40;
       if (fadeFrame != previousFadeFrame) {
         previousFadeFrame = fadeFrame;
-        drawSpeakingFace(0, false, 255 - fadeFrame * 51);
+        const uint8_t alpha = fadeFrame >= 5 ? 0 : static_cast<uint8_t>(255 - fadeFrame * 51);
+        companionFace.renderFullScreen(M5.Display, transitionNow, voicedial::FaceExpression::Speaking,
+                                       0, alpha, true);
       }
     } else {
-      updateSpeakingFace();
+      const uint32_t elapsed = recording ? (transitionNow - micStartedAt) : 0;
+      const uint8_t brightness = (!recording || elapsed >= micStartFeedbackMs)
+                                     ? 255
+                                     : static_cast<uint8_t>(96 + (159 * elapsed) / micStartFeedbackMs);
+      const uint32_t peak = recording ? ble_audio::peakLevel() : 0;
+      companionFace.renderFullScreen(M5.Display, transitionNow, activeExpression,
+                                     peak, brightness, enteringFace);
+      orbitRenderer.render(M5.Display, transitionNow, activeOrbitMode,
+                           peak, elapsed, micWindowMs, enteringFace);
     }
 #endif
 #if defined(TOUCH_KEYBOARD_BLE_MIC)
-  } else if (quotaDetailsVisible) {
-    if (!previousQuotaDetails || weeklyQuotas != previousWeeklyQuotas ||
+  } else if (currentPage == voicedial::UiPage::QuotaDetails) {
+    if (!previousQuotaDetails || pageChanged ||
+        quotaTabFiveHour != previousQuotaTabFiveHour ||
+        weeklyQuotas != previousWeeklyQuotas ||
         fiveHourQuotas != previousFiveHourQuotas) {
-      drawQuotaDetails(weeklyQuotas, fiveHourQuotas);
+      drawQuotaDetails(weeklyQuotas, fiveHourQuotas, quotaTabFiveHour);
       previousWeeklyQuotas = weeklyQuotas;
       previousFiveHourQuotas = fiveHourQuotas;
+      previousQuotaTabFiveHour = quotaTabFiveHour;
     }
+  } else if (currentPage == voicedial::UiPage::MacroDeck) {
+    const bool enteringMacro = pageChanged || previousFace;
+    if (enteringMacro) {
+      highlighted = nullptr;
+      highlightedMacro = -1;
+      macroDeck.drawPage(M5.Display, -1);
+      orbitRenderer.reset();
+      pageController.drawPageIndicator(M5.Display);
+    }
+    if (highlightedMacro >= 0 && transitionNow - highlightedMacroAt >= highlightMs) {
+      macroDeck.drawKey(M5.Display, static_cast<size_t>(highlightedMacro), false);
+      highlightedMacro = -1;
+    }
+    orbitRenderer.render(M5.Display, transitionNow, activeOrbitMode,
+                         recording ? ble_audio::peakLevel() : 0,
+                         recording ? (transitionNow - micStartedAt) : 0,
+                         micWindowMs, enteringMacro);
 #endif
   } else {
     if (restoringHome) {
-#if defined(TOUCH_KEYBOARD_BLE_MIC)
-      shownVoiceLevel = -1;
-#endif
       drawHome();
     }
 #if defined(TOUCH_KEYBOARD_USB_MIC)
@@ -1009,6 +1096,11 @@ void loop() {
       strcpy(previousStatus, status);
       previousCompleted = completed;
     }
+    companionFace.renderCompactBadge(M5.Display, transitionNow, activeExpression, restoringHome);
+    orbitRenderer.render(M5.Display, transitionNow, activeOrbitMode,
+                         recording ? ble_audio::peakLevel() : 0,
+                         recording ? (transitionNow - micStartedAt) : 0,
+                         micWindowMs, restoringHome);
 #else
     if (restoringHome || strcmp(status, previousStatus) != 0) {
       drawStatus(status);
@@ -1028,6 +1120,9 @@ void loop() {
   }
   previousQuotaDetails = quotaDetailsVisible;
   previousRecordingControls = recordingControls;
+#if defined(TOUCH_KEYBOARD_BLE_MIC)
+  previousPage = currentPage;
+#endif
   if (fullScreenFace != previousFace) {
     Serial.println(fullScreenFace ? "RECORDING_FACE_ON" : "RECORDING_FACE_OFF");
     previousFace = fullScreenFace;
@@ -1044,12 +1139,25 @@ void loop() {
   int x = 0;
   int y = 0;
   const auto sample = readTouch(x, y);
-  if (sample == TouchSample::Released) {
-    if (releaseSamples < 2) ++releaseSamples;
-    if (releaseSamples == 2) touchHeld = false;
-  } else if (sample == TouchSample::Pressed) {
+  if (sample == TouchSample::Pressed) {
+#if defined(TOUCH_KEYBOARD_BLE_MIC)
+    if (!touchHeld && isSleeping) {
+      companionFace.triggerStartle(millis());
+      suppressTapAfterWake = true;
+      Serial.println("COMPANION_WAKE_STARTLE");
+    }
+#endif
     lastActivityAt = millis();
+    lastInteractionAt = lastActivityAt;
     releaseSamples = 0;
+#if defined(TOUCH_KEYBOARD_BLE_MIC)
+    pageController.onTouchPressed(x, y);
+    if (!touchHeld) {
+      touchHeld = true;
+      ++touchPresses;
+      Serial.printf("TOUCH_DOWN x=%d y=%d ready=%d\n", x, y, link != KeyboardLink::None);
+    }
+#else
     if (touchHeld) {
       delay(8);
       return;
@@ -1057,26 +1165,6 @@ void loop() {
     touchHeld = true;
     ++touchPresses;
     Serial.printf("TOUCH x=%d y=%d ready=%d\n", x, y, link != KeyboardLink::None);
-#if defined(TOUCH_KEYBOARD_BLE_MIC)
-    if (fullScreenFace && recording) {
-      controlsVisible = true;
-      return;
-    }
-    if (faceClosing) return;
-    if (recordingControls && x >= 118 && x <= 348 && y >= 375 && y <= 422) {
-      controlsVisible = false;
-      return;
-    }
-    if (quotaDetailsVisible) {
-      if (x >= 161 && x <= 305 && y >= 384 && y <= 425) quotaDetailsVisible = false;
-      return;
-    }
-    if (!recording && !micButton && x >= 90 && x <= 376 && y >= 47 && y <= 108) {
-      highlighted = nullptr;
-      quotaDetailsVisible = true;
-      return;
-    }
-#endif
     for (const auto& button : buttons) {
       const int dx = x - button.x;
       const int dy = y - button.y;
@@ -1086,25 +1174,100 @@ void loop() {
       drawButton(button, true);
       highlighted = &button;
       highlightedAt = millis();
-#if defined(TOUCH_KEYBOARD_BLE_MIC)
-      if (&button == &buttons[0] || &button == &buttons[1]) {
-        micFailed = link != KeyboardLink::Bluetooth;
-        micFailureAt = millis();
-        if (!micFailed) {
-          const bool stopShortcut = micButton == &button && !micShortcutPending;
-          const bool startBeep = !micButton && &button == &buttons[0];
-          micButton = micButton == &button ? nullptr : &button;
-          micShortcutPending = micButton != nullptr;
-          micStartedAt = millis();
-          ble_audio::enableCapture(micShortcutPending, startBeep);
-          if (micButton) controlsVisible = false;
-          if (stopShortcut) sendTap(button, link);
-        }
-        break;
-      }
-#endif
       sendTap(button, link);
       break;
+    }
+#endif
+  } else if (sample == TouchSample::Released) {
+    if (releaseSamples < 2) ++releaseSamples;
+    if (releaseSamples == 2 && touchHeld) {
+      touchHeld = false;
+#if defined(TOUCH_KEYBOARD_BLE_MIC)
+      const auto gesture = pageController.onTouchReleased();
+      if (suppressTapAfterWake) {
+        suppressTapAfterWake = false;
+      } else if (faceClosing) {
+        // Ignore input during face fade-out transition.
+      } else if (gesture.kind == voicedial::GestureKind::SwipeLeft ||
+                 gesture.kind == voicedial::GestureKind::SwipeRight) {
+        if (!micButton && !recording && !fullScreenFace) {
+          if (pageController.applySwipe(gesture.kind)) {
+            Serial.printf("PAGE_SWIPE page=%u\n", static_cast<unsigned>(pageController.currentPage()));
+          }
+        }
+      } else if (gesture.kind == voicedial::GestureKind::Tap) {
+        const int tx = gesture.endX;
+        const int ty = gesture.endY;
+        if (fullScreenFace) {
+          if (recording) {
+            controlsVisible = true;
+          } else {
+            companionOverlay = false;
+          }
+        } else if (recordingControls && tx >= 118 && tx <= 348 && ty >= 375 && ty <= 422) {
+          controlsVisible = false;
+        } else if (pageController.currentPage() == voicedial::UiPage::QuotaDetails) {
+          if (tx >= 123 && tx <= 233 && ty >= 76 && ty <= 108) {
+            quotaTabFiveHour = false;
+          } else if (tx > 233 && tx <= 343 && ty >= 76 && ty <= 108) {
+            quotaTabFiveHour = true;
+          } else if (tx >= 161 && tx <= 305 && ty >= 376 && ty <= 414) {
+            pageController.setPage(voicedial::UiPage::Home);
+          }
+        } else if (pageController.currentPage() == voicedial::UiPage::MacroDeck) {
+          const int slot = macroDeck.hitTest(tx, ty);
+          if (slot >= 0) {
+            if (highlightedMacro >= 0 && highlightedMacro != slot) {
+              macroDeck.drawKey(M5.Display, static_cast<size_t>(highlightedMacro), false);
+            }
+            macroDeck.drawKey(M5.Display, static_cast<size_t>(slot), true);
+            highlightedMacro = slot;
+            highlightedMacroAt = millis();
+            const auto& mk = macroDeck.slot(static_cast<size_t>(slot));
+            sendKeyReport(mk.modifiers, mk.key, link);
+            Serial.printf("MACRO_TAP slot=%d label=%s\n", slot, mk.label);
+          }
+        } else {
+          if (!recording && !micButton && tx >= 90 && tx <= 376 && ty >= 47 && ty <= 109) {
+            highlighted = nullptr;
+            pageController.setPage(voicedial::UiPage::QuotaDetails);
+          } else if (!recording && !micButton && tx >= 350 && tx <= 408 && ty >= 123 && ty <= 179) {
+            companionOverlay = true;
+          } else {
+            for (const auto& button : buttons) {
+              const int dx = tx - button.x;
+              const int dy = ty - button.y;
+              if (dx * dx + dy * dy > buttonRadius * buttonRadius) continue;
+
+              if (highlighted && highlighted != &button) drawButton(*highlighted, false);
+              drawButton(button, true);
+              highlighted = &button;
+              highlightedAt = millis();
+              if (&button == &buttons[0] || &button == &buttons[1]) {
+                micFailed = link != KeyboardLink::Bluetooth;
+                micFailureAt = millis();
+                if (!micFailed) {
+                  const bool stopShortcut = micButton == &button && !micShortcutPending;
+                  const bool startBeep = !micButton && &button == &buttons[0];
+                  micButton = micButton == &button ? nullptr : &button;
+                  micShortcutPending = micButton != nullptr;
+                  micStartedAt = millis();
+                  ble_audio::enableCapture(micShortcutPending, startBeep);
+                  if (micButton) {
+                    controlsVisible = false;
+                    pageController.setPage(voicedial::UiPage::Home);
+                  }
+                  if (stopShortcut) sendTap(button, link);
+                }
+                break;
+              }
+              sendTap(button, link);
+              break;
+            }
+          }
+        }
+      }
+#endif
     }
   }
   powerOffIfIdle(lastActivityAt);

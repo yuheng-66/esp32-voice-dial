@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-label="VoiceDial Orbit v2 UI Preview: Home Dashboard, Voice Orbit Recording, and Vibe Macro Deck">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#07111c"/>
+      <stop offset="55%" stop-color="#04070d"/>
+      <stop offset="100%" stop-color="#0a1320"/>
+    </linearGradient>
+    <linearGradient id="bezelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2c3a47"/>
+      <stop offset="50%" stop-color="#0e141b"/>
+      <stop offset="100%" stop-color="#1e2a35"/>
+    </linearGradient>
+    <radialGradient id="cyanGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#64e9ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#64e9ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="amberGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffb454" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#ffb454" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="440" rx="22" fill="url(#bgGrad)" stroke="#1d2f3f" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="600" y="38" text-anchor="middle" fill="#e8f5fc" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="18" font-weight="700" letter-spacing="0.5">VoiceDial Orbit · v2 AMOLED UI (466 × 466)</text>
+  <text x="600" y="60" text-anchor="middle" fill="#7f99aa" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="12.5">Pure Black OLED · 48-Tick Ice-Cyan Orbit · 120s Amber Countdown · AI Quota &amp; Vibe Macro Deck</text>
+
+  <!-- ==================== DIAL 1: HOME DASHBOARD ==================== -->
+  <g transform="translate(215, 236)">
+    <circle r="154" fill="url(#bezelGrad)" stroke="#334859" stroke-width="2"/>
+    <circle r="142" fill="#000000"/>
+    <circle r="136" fill="none" stroke="#223c4a" stroke-width="5" stroke-dasharray="2.5 15.3"/>
+    <circle r="136" fill="none" stroke="#47879c" stroke-width="6.5" stroke-dasharray="2.5 68.7"/>
+
+    <!-- Title -->
+    <text x="0" y="-116" text-anchor="middle" fill="#d5edf7" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="700">VoiceDial</text>
+
+    <!-- Mini Quota Bar -->
+    <rect x="-86" y="-108" width="172" height="38" rx="10" fill="#0b141b" stroke="#263742" stroke-width="1.2"/>
+    <text x="0" y="-96" text-anchor="middle" fill="#8fa8b8" font-family="-apple-system,sans-serif" font-size="7.5" font-weight="700">AI Quota | Weekly &gt;</text>
+    <g font-family="-apple-system,sans-serif" font-size="6.8" font-weight="700">
+      <text x="-78" y="-85" fill="#cfe0ea">CDX</text><text x="-44" y="-85" text-anchor="end" fill="#64e9ff">78%</text>
+      <rect x="-78" y="-80" width="34" height="5" rx="2.5" fill="#162530"/><rect x="-78" y="-80" width="26" height="5" rx="2.5" fill="#64e9ff"/>
+
+      <text x="-38" y="-85" fill="#cfe0ea">G-A</text><text x="-4" y="-85" text-anchor="end" fill="#ffb454">16%</text>
+      <rect x="-38" y="-80" width="34" height="5" rx="2.5" fill="#162530"/><rect x="-38" y="-80" width="8" height="5" rx="2.5" fill="#ffb454"/>
+
+      <text x="2" y="-85" fill="#cfe0ea">G-B</text><text x="36" y="-85" text-anchor="end" fill="#ff5c72">8%</text>
+      <rect x="2" y="-80" width="34" height="5" rx="2.5" fill="#162530"/><rect x="2" y="-80" width="5" height="5" rx="2.5" fill="#ff5c72"/>
+
+      <text x="42" y="-85" fill="#cfe0ea">GRK</text><text x="76" y="-85" text-anchor="end" fill="#e6edf5">64%</text>
+      <rect x="42" y="-80" width="34" height="5" rx="2.5" fill="#162530"/><rect x="42" y="-80" width="22" height="5" rx="2.5" fill="#e6edf5"/>
+    </g>
+
+    <!-- Battery & Companion Badge -->
+    <rect x="-106" y="-62" width="35" height="34" rx="8" fill="#0b141b" stroke="#263742" stroke-width="1.1"/>
+    <rect x="-98" y="-54" width="18" height="9" rx="2" fill="none" stroke="#bfd5e2" stroke-width="1.2"/>
+    <rect x="-96" y="-52" width="13" height="5" rx="1" fill="#64e9ff"/>
+    <text x="-88.5" y="-34" text-anchor="middle" fill="#e6f2f8" font-family="-apple-system,sans-serif" font-size="8" font-weight="700">96%</text>
+
+    <rect x="71" y="-62" width="35" height="34" rx="8" fill="#0b141b" stroke="#263742" stroke-width="1.1"/>
+    <rect x="80" y="-52" width="5" height="8" rx="2.5" fill="#e8f6fc"/>
+    <rect x="92" y="-52" width="5" height="8" rx="2.5" fill="#e8f6fc"/>
+    <rect x="83" y="-39" width="11" height="2.4" rx="1.2" fill="#e8f6fc"/>
+
+    <!-- Primary Mic Key (double-ring glow) -->
+    <circle cx="0" cy="-26" r="44" fill="url(#cyanGlow)"/>
+    <circle cx="0" cy="-26" r="40" fill="none" stroke="#1e4b57" stroke-width="1.5"/>
+    <circle cx="0" cy="-26" r="37" fill="#060c11" stroke="#64e9ff" stroke-width="2.2"/>
+    <rect x="-7" y="-42" width="14" height="21" rx="7" fill="#e6faff"/>
+    <path d="M-12 -27 A12 12 0 0 0 12 -27" fill="none" stroke="#e6faff" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="0" y1="-15" x2="0" y2="-7" stroke="#e6faff" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="-7" y1="-7" x2="7" y2="-7" stroke="#e6faff" stroke-width="2.6" stroke-linecap="round"/>
+
+    <!-- Secondary Keys: GPT & Enter -->
+    <circle cx="-55" cy="42" r="35" fill="#060c11" stroke="#3d555c" stroke-width="1.7"/>
+    <text x="-55" y="46" text-anchor="middle" fill="#dcebf4" font-family="-apple-system,sans-serif" font-size="11" font-weight="700">GPT</text>
+
+    <circle cx="55" cy="42" r="35" fill="#060c11" stroke="#524566" stroke-width="1.7"/>
+    <path d="M65 34 L65 44 L45 44 M52 38 L45 44 L52 50" fill="none" stroke="#e4d2ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Status Pill + Page Dots -->
+    <rect x="-62" y="90" width="124" height="19" rx="9.5" fill="#0b141b" stroke="#263742" stroke-width="1.1"/>
+    <circle cx="-50" cy="99.5" r="2.6" fill="#64e9ff"/>
+    <text x="4" y="102.5" text-anchor="middle" fill="#e6f2f8" font-family="-apple-system,sans-serif" font-size="8.5" font-weight="600">Connected</text>
+    <circle cx="-5" cy="122" r="2.6" fill="#64e9ff"/><circle cx="5" cy="122" r="2" fill="#304452"/>
+
+    <text x="0" y="176" text-anchor="middle" fill="#b7cfde" font-family="-apple-system,sans-serif" font-size="12.5" font-weight="700">1. Home Instrument Dial</text>
+  </g>
+
+  <!-- ==================== DIAL 2: VOICE ORBIT RECORDING ==================== -->
+  <g transform="translate(600, 236)">
+    <circle r="154" fill="url(#bezelGrad)" stroke="#334859" stroke-width="2"/>
+    <circle r="142" fill="#000000"/>
+    <circle r="105" fill="url(#amberGlow)"/>
+
+    <!-- 48-tick Voice Orbit (Cyan + Amber warning arc) -->
+    <circle r="134" fill="none" stroke="#64e9ff" stroke-width="8" stroke-dasharray="2.4 15.1"/>
+    <circle r="124" fill="none" stroke="#182732" stroke-width="3"/>
+    <circle r="124" fill="none" stroke="#ffb454" stroke-width="3.4" stroke-dasharray="140 660" stroke-dashoffset="-15" stroke-linecap="round" transform="rotate(-90)"/>
+
+    <!-- Speaking Companion Face -->
+    <rect x="-62" y="-58" width="28" height="44" rx="14" fill="#64e9ff"/>
+    <rect x="34" y="-58" width="28" height="44" rx="14" fill="#64e9ff"/>
+    <rect x="-34" y="12" width="68" height="36" rx="18" fill="#64e9ff"/>
+
+    <!-- Bottom Pill -->
+    <rect x="-52" y="92" width="104" height="20" rx="10" fill="#0b141b" stroke="#263742" stroke-width="1.1"/>
+    <circle cx="-40" cy="102" r="2.8" fill="#ffb454"/>
+    <text x="4" y="105" text-anchor="middle" fill="#e6f2f8" font-family="-apple-system,sans-serif" font-size="8.5" font-weight="600">Mic 14s  &gt;</text>
+
+    <text x="0" y="176" text-anchor="middle" fill="#b7cfde" font-family="-apple-system,sans-serif" font-size="12.5" font-weight="700">2. Voice Orbit &amp; 120s Arc</text>
+  </g>
+
+  <!-- ==================== DIAL 3: VIBE MACRO DECK ==================== -->
+  <g transform="translate(985, 236)">
+    <circle r="154" fill="url(#bezelGrad)" stroke="#334859" stroke-width="2"/>
+    <circle r="142" fill="#000000"/>
+    <circle r="136" fill="none" stroke="#223c4a" stroke-width="5" stroke-dasharray="2.5 15.3"/>
+    <circle r="136" fill="none" stroke="#a78bfa" stroke-width="6.5" stroke-dasharray="2.5 68.7"/>
+
+    <text x="0" y="-96" text-anchor="middle" fill="#e6f2f8" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="700">Vibe Macro Deck</text>
+    <text x="0" y="-82" text-anchor="middle" fill="#8ba5b5" font-family="-apple-system,sans-serif" font-size="8">BLE HID Shortcuts</text>
+
+    <!-- 2x2 Safe Macro Keys -->
+    <g font-family="-apple-system,sans-serif" text-anchor="middle">
+      <rect x="-94" y="-64" width="88" height="56" rx="11" fill="#0b141b" stroke="#5ef2b5" stroke-width="1.5"/>
+      <circle cx="-83" cy="-53" r="2.6" fill="#5ef2b5"/>
+      <text x="-50" y="-36" fill="#ffffff" font-size="10.5" font-weight="700">Accept</text>
+      <text x="-50" y="-21" fill="#8ba5b5" font-family="ui-monospace,Menlo,monospace" font-size="7.8">Cmd+Enter</text>
+
+      <rect x="6" y="-64" width="88" height="56" rx="11" fill="#0b141b" stroke="#ffb454" stroke-width="1.5"/>
+      <circle cx="17" cy="-53" r="2.6" fill="#ffb454"/>
+      <text x="50" y="-36" fill="#ffffff" font-size="10.5" font-weight="700">Palette</text>
+      <text x="50" y="-21" fill="#8ba5b5" font-family="ui-monospace,Menlo,monospace" font-size="7.8">Cmd+Shift+P</text>
+
+      <rect x="-94" y="4" width="88" height="56" rx="11" fill="#0b141b" stroke="#64e9ff" stroke-width="1.5"/>
+      <circle cx="-83" cy="15" r="2.6" fill="#64e9ff"/>
+      <text x="-50" y="32" fill="#ffffff" font-size="10.5" font-weight="700">New Chat</text>
+      <text x="-50" y="47" fill="#8ba5b5" font-family="ui-monospace,Menlo,monospace" font-size="7.8">Cmd+N</text>
+
+      <rect x="6" y="4" width="88" height="56" rx="11" fill="#0b141b" stroke="#a78bfa" stroke-width="1.5"/>
+      <circle cx="17" cy="15" r="2.6" fill="#a78bfa"/>
+      <text x="50" y="32" fill="#ffffff" font-size="10.5" font-weight="700">Comment</text>
+      <text x="50" y="47" fill="#8ba5b5" font-family="ui-monospace,Menlo,monospace" font-size="7.8">Cmd+/</text>
+    </g>
+
+    <text x="0" y="96" text-anchor="middle" fill="#8ba5b5" font-family="-apple-system,sans-serif" font-size="8">Swipe right to Home →</text>
+    <circle cx="-5" cy="122" r="2" fill="#304452"/><circle cx="5" cy="122" r="2.6" fill="#64e9ff"/>
+
+    <text x="0" y="176" text-anchor="middle" fill="#b7cfde" font-family="-apple-system,sans-serif" font-size="12.5" font-weight="700">3. Vibe Coding Macro Deck</text>
+  </g>
+</svg>
