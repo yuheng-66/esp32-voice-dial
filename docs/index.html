@@ -403,16 +403,34 @@ const sim = {
   activeMacro: -1,
   commented: false,
   orbitLevels: new Array(48).fill(0.1),
-  timers: [],
+  recTimers: [],
+  autoplayTimers: [],
+  uiTimers: [],
 };
 
 function log(msg) {
   eventLog.textContent = msg;
 }
 
-function clearTimers() {
-  sim.timers.forEach(clearTimeout);
-  sim.timers = [];
+function clearRecTimers() {
+  sim.recTimers.forEach(clearTimeout);
+  sim.recTimers = [];
+}
+
+function clearAutoplayTimers() {
+  sim.autoplayTimers.forEach(clearTimeout);
+  sim.autoplayTimers = [];
+}
+
+function clearUiTimers() {
+  sim.uiTimers.forEach(clearTimeout);
+  sim.uiTimers = [];
+}
+
+function clearAllTimers() {
+  clearRecTimers();
+  clearAutoplayTimers();
+  clearUiTimers();
 }
 
 function quotaColor(item) {
@@ -479,7 +497,8 @@ function updateMac() {
   syncToolbar();
 }
 
-function toggleSelect() {
+function toggleSelect(fromAutoplay = false) {
+  if (!fromAutoplay) clearAutoplayTimers();
   if (sim.flow === 'transcribed') {
     sim.commented = false;
     sim.flow = 'selected';
@@ -488,8 +507,9 @@ function toggleSelect() {
   }
 }
 
-function startRecording(initialRemainingSec = 120) {
-  clearTimers();
+function startRecording(initialRemainingSec = 120, fromAutoplay = false) {
+  clearRecTimers();
+  if (!fromAutoplay) clearAutoplayTimers();
   sim.page = 'home';
   sim.companionOverlay = false;
   sim.controlsVisible = false;
@@ -502,21 +522,22 @@ function startRecording(initialRemainingSec = 120) {
   updateMac();
   log(`Mic started: 0.1s chime → stream active → HID shortcut sent (${initialRemainingSec}s window).`);
   for (let i = 2; i <= WORDS.length; i++) {
-    sim.timers.push(setTimeout(() => {
+    sim.recTimers.push(setTimeout(() => {
       if (sim.flow !== 'recording') return;
       sim.wordCount = i;
       updateMac();
       if (i === WORDS.length && initialRemainingSec === 120) {
-        sim.timers.push(setTimeout(() => {
-          if (sim.flow === 'recording') stopRecording();
+        sim.recTimers.push(setTimeout(() => {
+          if (sim.flow === 'recording') stopRecording(fromAutoplay);
         }, 480));
       }
     }, i * 190));
   }
 }
 
-function stopRecording() {
-  clearTimers();
+function stopRecording(fromAutoplay = false) {
+  clearRecTimers();
+  if (!fromAutoplay) clearAutoplayTimers();
   sim.flow = 'transcribed';
   sim.face = 'idle';
   sim.controlsVisible = false;
@@ -524,7 +545,8 @@ function stopRecording() {
   log('Mic stopped: audio stream closed cleanly.');
 }
 
-function triggerGPT() {
+function triggerGPT(fromAutoplay = false) {
+  if (!fromAutoplay) clearAutoplayTimers();
   if (sim.flow !== 'selected' && sim.flow !== 'transcribed') {
     log('GPT key pressed (Right Cmd+Shift): select transcript first to see checklist rewrite.');
     return;
@@ -534,7 +556,7 @@ function triggerGPT() {
   macBadge.textContent = 'GPT Reformatting...';
   macBadge.className = 'mac-badge gpt';
   log('GPT (Right Cmd+Shift) triggered: Companion switches to Working (purple orbit).');
-  sim.timers.push(setTimeout(() => {
+  sim.uiTimers.push(setTimeout(() => {
     sim.activeBtn = -1;
     sim.flow = 'checklist';
     sim.face = 'done';
@@ -543,10 +565,11 @@ function triggerGPT() {
   }, 700));
 }
 
-function triggerEnter() {
+function triggerEnter(fromAutoplay = false) {
+  if (!fromAutoplay) clearAutoplayTimers();
   sim.activeBtn = 2;
   log('Enter key sent over BLE HID.');
-  sim.timers.push(setTimeout(() => {
+  sim.uiTimers.push(setTimeout(() => {
     sim.activeBtn = -1;
     if (sim.flow === 'checklist') {
       sim.flow = 'committed';
@@ -557,17 +580,18 @@ function triggerEnter() {
 }
 
 function triggerMacro(index) {
+  clearAutoplayTimers();
   const mk = MACROS[index];
   if (!mk) return;
   sim.activeMacro = index;
-  sim.timers.push(setTimeout(() => { sim.activeMacro = -1; }, 220));
+  sim.uiTimers.push(setTimeout(() => { sim.activeMacro = -1; }, 220));
   log(`Vibe Macro Deck sent BLE HID: ${mk.label} (${mk.hint})`);
   if (mk.id === 'm0') {
     if (sim.flow === 'checklist') { sim.flow = 'committed'; sim.face = 'done'; updateMac(); }
     else { macBadge.textContent = 'Accepted (Cmd+Enter)'; macBadge.className = 'mac-badge ok'; }
   } else if (mk.id === 'm1') {
     paletteToast.classList.add('show');
-    sim.timers.push(setTimeout(() => paletteToast.classList.remove('show'), 1800));
+    sim.uiTimers.push(setTimeout(() => paletteToast.classList.remove('show'), 1800));
   } else if (mk.id === 'm2') {
     resetDemo();
     log('New Chat (Cmd+N): editor cleared for a fresh prompt.');
@@ -586,6 +610,7 @@ function setPage(p) {
     log('Page swipe locked while recording — stop Mic first.');
     return;
   }
+  clearAutoplayTimers();
   sim.page = p;
   sim.companionOverlay = false;
   syncToolbar();
@@ -593,7 +618,8 @@ function setPage(p) {
 }
 
 function setFace(mode) {
-  if (sim.flow === 'recording') stopRecording();
+  clearAutoplayTimers();
+  if (sim.flow === 'recording') stopRecording(false);
   sim.page = 'home';
   sim.face = mode;
   syncToolbar();
@@ -607,12 +633,12 @@ function setQuotaPreset(preset) {
 }
 
 function jumpLast15() {
-  startRecording(15);
+  startRecording(15, false);
   log('Jumped to final 15s: Voice Orbit countdown arc turns amber (#FFB454).');
 }
 
 function resetDemo() {
-  clearTimers();
+  clearAllTimers();
   sim.flow = 'idle';
   sim.page = 'home';
   sim.face = 'idle';
@@ -629,10 +655,10 @@ function resetDemo() {
 
 function runAutoplay() {
   resetDemo();
-  sim.timers.push(setTimeout(() => startRecording(120), 400));
-  sim.timers.push(setTimeout(() => { sim.flow = 'selected'; updateMac(); }, 5300));
-  sim.timers.push(setTimeout(triggerGPT, 6100));
-  sim.timers.push(setTimeout(triggerEnter, 7600));
+  sim.autoplayTimers.push(setTimeout(() => startRecording(120, true), 400));
+  sim.autoplayTimers.push(setTimeout(() => toggleSelect(true), 5300));
+  sim.autoplayTimers.push(setTimeout(() => triggerGPT(true), 6100));
+  sim.autoplayTimers.push(setTimeout(() => triggerEnter(true), 7600));
 }
 
 function rrect(x, y, w, h, r, fill, stroke, lineWidth = 1.6) {
