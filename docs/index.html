@@ -3,164 +3,305 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>VoiceDial · Interactive Dual-Screen Simulator</title>
+<title>VoiceDial Orbit · Interactive Dual-Screen Simulator</title>
 <style>
   :root {
-    --bg: #0b0f19;
-    --card: #111827;
-    --border: #1f2937;
-    --accent: #79ddeb;
-    --purple: #cf9bff;
-    --green: #34d399;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
+    --bg: #05080f;
+    --card: #0b141b;
+    --border: #223442;
+    --cyan: #64e9ff;
+    --purple: #a78bfa;
+    --green: #5ef2b5;
+    --amber: #ffb454;
+    --red: #ff5c72;
+    --text: #eef6fb;
+    --muted: #8ea6b8;
   }
   * { box-sizing: border-box; }
+  html, body { max-width: 100%; overflow-x: hidden; }
   body {
     margin: 0;
     min-height: 100vh;
-    background: radial-gradient(circle at 80% 30%, #101c30 0%, var(--bg) 60%);
+    background: radial-gradient(circle at 78% 18%, #0f2033 0%, #060a12 52%, #020408 100%);
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 20px;
+    padding: 18px 14px 36px;
+    gap: 18px;
   }
   .topbar {
     width: 100%;
-    max-width: 1120px;
+    max-width: 1140px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 18px;
-    border-radius: 12px;
-    background: rgba(22, 30, 46, 0.85);
-    border: 1px solid #2d3a52;
-    margin-bottom: 20px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: rgba(11, 20, 27, 0.9);
+    border: 1px solid var(--border);
     gap: 12px;
     flex-wrap: wrap;
   }
-  .step-pill { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
-  .controls { display: flex; gap: 8px; }
-  .btn-sm {
-    background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
-    border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+  .step-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--text);
   }
-  .btn-sm:hover { border-color: var(--accent); color: #fff; }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px rgba(100, 233, 255, 0.7);
+    flex-shrink: 0;
+  }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm {
+    background: #101d27;
+    color: #dbeaf3;
+    border: 1px solid #283f50;
+    border-radius: 9px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .btn-sm:hover { border-color: var(--cyan); color: #fff; background: #152836; }
+  .btn-sm.active {
+    background: rgba(100, 233, 255, 0.16);
+    border-color: var(--cyan);
+    color: #fff;
+  }
+  .btn-sm.amber.active, .btn-sm.amber:hover { border-color: var(--amber); }
   .stage {
     width: 100%;
-    max-width: 1120px;
+    max-width: 1140px;
     display: grid;
-    grid-template-columns: 1.35fr 1fr;
-    gap: 28px;
-    align-items: center;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 26px;
+    align-items: start;
   }
-  @media (max-width: 900px) { .stage { grid-template-columns: 1fr; } }
+  @media (max-width: 920px) {
+    .stage { grid-template-columns: 1fr; }
+  }
+  .mac-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   .mac-win {
     background: #fafbfd;
     color: #0f172a;
     border-radius: 16px;
-    border: 2px solid #334155;
+    border: 2px solid #2b3c4d;
     overflow: hidden;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
   }
   .mac-bar {
-    height: 44px;
+    min-height: 44px;
     background: #eef2f7;
     border-bottom: 1px solid #dce2ea;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 16px;
+    padding: 8px 14px;
+    gap: 8px;
+    flex-wrap: wrap;
   }
-  .lights { display: flex; gap: 8px; }
-  .lights span { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-  .mac-title { font-size: 14px; font-weight: 600; color: #334155; }
+  .lights { display: flex; gap: 7px; }
+  .lights span { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .mac-title { font-size: 13px; font-weight: 600; color: #334155; }
   .mac-badge {
-    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
     background: #e2e8f0; color: #475569;
   }
   .mac-badge.rec { background: #e0f2fe; color: #0369a1; border: 1px solid #38bdf8; }
   .mac-badge.gpt { background: #ede9fe; color: #6d28d9; border: 1px solid #a78bfa; }
   .mac-badge.ok  { background: #dcfce7; color: #15803d; border: 1px solid #4ade80; }
-  .mac-body { padding: 28px 32px; min-height: 360px; display: flex; flex-direction: column; }
-  .mac-body h1 { margin: 0 0 12px; font-size: 23px; }
-  .mac-body hr { border: 0; border-top: 1px solid #e2e8f0; margin: 0 0 16px; }
-  .mac-sub { font-size: 13px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 14px; }
-  .editor-area { font-size: 18px; line-height: 1.65; flex: 1; }
+  .mac-badge.warn { background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; }
+  .mac-body { padding: 24px 26px; min-height: 310px; display: flex; flex-direction: column; position: relative; }
+  .mac-body h1 { margin: 0 0 10px; font-size: 21px; }
+  .mac-body hr { border: 0; border-top: 1px solid #e2e8f0; margin: 0 0 14px; }
+  .mac-sub { font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+  .editor-area { font-size: 16.5px; line-height: 1.6; flex: 1; word-break: break-word; }
   .placeholder { color: #94a3b8; }
   .highlighted { background: #bfdbfe; border-radius: 4px; padding: 2px 4px; }
+  .commented { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #64748b; background: #f1f5f9; padding: 8px 10px; border-radius: 8px; }
   .check-item {
-    display: flex; align-items: center; gap: 12px;
+    display: flex; align-items: center; gap: 11px;
     background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px;
-    padding: 10px 14px; margin-bottom: 10px; cursor: pointer; font-size: 16px;
+    padding: 9px 13px; margin-bottom: 9px; cursor: pointer; font-size: 15px;
   }
-  .check-item input { width: 18px; height: 18px; accent-color: #6366f1; cursor: pointer; }
+  .check-item input { width: 17px; height: 17px; accent-color: #6366f1; cursor: pointer; }
   .check-item.done span { text-decoration: line-through; color: #64748b; }
-  .mac-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .palette-toast {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(360px, calc(100% - 28px));
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid #38bdf8;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    display: none;
+  }
+  .palette-toast.show { display: block; }
+  .mac-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
   .mac-btn {
     background: #eef2ff; color: #4338ca; border: 1px solid #818cf8;
-    border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border-radius: 8px; padding: 7px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer;
   }
   .mac-btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .mac-foot {
     background: #f1f5f9; border-top: 1px solid #e2e8f0;
-    padding: 10px 20px; font-size: 12px; color: #475569;
+    padding: 9px 18px; font-size: 11.5px; color: #475569;
   }
-  .dial-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .sim-panel {
+    background: rgba(11, 20, 27, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sim-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sim-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    min-width: 96px;
+  }
+  .log-line {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: #8fd9ec;
+    background: #050a0f;
+    border: 1px solid #1b2c38;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .dial-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+  }
   .bezel {
     position: relative;
-    width: 392px; height: 392px; border-radius: 50%;
-    background: #1a2230; border: 4px solid #475569;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    width: min(412px, calc(100vw - 36px));
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #273440 0%, #0d1218 50%, #1c2731 100%);
+    padding: 4.2%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+      0 26px 70px rgba(0, 0, 0, 0.78),
+      inset 0 1px 2px rgba(255, 255, 255, 0.16),
+      0 0 0 1px rgba(100, 233, 255, 0.16);
   }
   .pwr {
-    position: absolute; right: -16px; top: 50%; transform: translateY(-50%);
-    width: 14px; height: 54px; border-radius: 0 6px 6px 0;
-    background: #475569; border: 1px solid #64748b;
+    position: absolute;
+    right: -12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 11px;
+    height: 50px;
+    border-radius: 0 6px 6px 0;
+    background: #3d4d5c;
+    border: 1px solid #607487;
   }
-  canvas {
-    width: 356px; height: 356px; border-radius: 50%;
-    cursor: pointer; background: #000;
+  canvas#dial {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    cursor: grab;
+    background: #000000;
+    touch-action: none;
+    display: block;
   }
-  .dial-cap { font-size: 13px; color: var(--muted); text-align: center; }
+  canvas#dial:active { cursor: grabbing; }
+  .dial-cap {
+    font-size: 12.5px;
+    color: var(--muted);
+    text-align: center;
+    max-width: 420px;
+    line-height: 1.5;
+  }
 </style>
 </head>
 <body>
   <div class="topbar">
-    <div class="step-pill"><span class="dot" id="stepDot"></span><span id="stepText">Interactive Simulator — Click Mic on VoiceDial (right) to dictate</span></div>
+    <div class="step-pill">
+      <span class="dot" id="stepDot"></span>
+      <span id="stepText">STEP 1 / 3 · Tap Mic on VoiceDial Orbit to dictate English</span>
+    </div>
     <div class="controls">
-      <button class="btn-sm" onclick="runAutoplay()">▶ Autoplay Full Flow</button>
-      <button class="btn-sm" onclick="resetDemo()">↺ Reset</button>
+      <button class="btn-sm" id="btnAutoplay" onclick="runAutoplay()">▶ Autoplay Full Flow</button>
+      <button class="btn-sm" id="btnReset" onclick="resetDemo()">↺ Reset</button>
     </div>
   </div>
 
   <div class="stage">
-    <div class="mac-win">
-      <div class="mac-bar">
-        <div class="lights">
-          <span style="background:#ff5f56"></span>
-          <span style="background:#ffbd2e"></span>
-          <span style="background:#27c93f"></span>
+    <div class="mac-col">
+      <div class="mac-win">
+        <div class="mac-bar">
+          <div class="lights">
+            <span style="background:#ff5f56"></span>
+            <span style="background:#ffbd2e"></span>
+            <span style="background:#27c93f"></span>
+          </div>
+          <div class="mac-title">Sprint_Release_Notes.md — Mac Editor</div>
+          <div class="mac-badge" id="macBadge">BLE Ready</div>
         </div>
-        <div class="mac-title">Sprint_Release_Notes.md — Mac Editor</div>
-        <div class="mac-badge" id="macBadge">BLE Ready</div>
+        <div class="mac-body">
+          <div class="palette-toast" id="paletteToast">&gt; Command Palette (Cmd+Shift+P): Format Release Notes</div>
+          <h1>Q4 Hardware &amp; BLE Audio Release</h1>
+          <hr />
+          <div class="mac-sub">Action Items</div>
+          <div class="editor-area" id="editorArea">
+            <span class="placeholder">Tap <b>Mic</b> on VoiceDial to start dictating English...</span>
+          </div>
+          <div class="mac-actions">
+            <button class="mac-btn" id="selectBtn" onclick="toggleSelect()" disabled>Select Transcript on Mac</button>
+          </div>
+        </div>
+        <div class="mac-foot">Pipeline: ESP32-S3 Mic → BLE GATT (86 B IMA ADPCM) → Swift Core Audio → BlackHole 2ch</div>
       </div>
-      <div class="mac-body">
-        <h1>Q4 Hardware &amp; BLE Audio Release</h1>
-        <hr />
-        <div class="mac-sub">Action Items</div>
-        <div class="editor-area" id="editorArea">
-          <span class="placeholder">Tap <b>Mic</b> on VoiceDial to start dictating English...</span>
+
+      <div class="sim-panel">
+        <div class="sim-row">
+          <span class="sim-label">Pages</span>
+          <button class="btn-sm active" data-page="home" onclick="setPage('home')">Home</button>
+          <button class="btn-sm" data-page="macro" onclick="setPage('macro')">Vibe Macro Deck</button>
+          <button class="btn-sm" data-page="quota" onclick="setPage('quota')">AI Quota</button>
         </div>
-        <div class="mac-actions">
-          <button class="mac-btn" id="selectBtn" onclick="toggleSelect()" disabled>Select Transcript on Mac</button>
+        <div class="sim-row">
+          <span class="sim-label">Companion</span>
+          <button class="btn-sm active" data-face="idle" onclick="setFace('idle')">Idle</button>
+          <button class="btn-sm" data-face="working" onclick="setFace('working')">AI Working</button>
+          <button class="btn-sm" data-face="done" onclick="setFace('done')">AI Done</button>
+          <button class="btn-sm" data-face="sleeping" onclick="setFace('sleeping')">Sleeping</button>
+          <button class="btn-sm amber" onclick="jumpLast15()">Last 15s Orbit</button>
         </div>
+        <div class="sim-row">
+          <span class="sim-label">Quota Data</span>
+          <button class="btn-sm active" data-preset="normal" onclick="setQuotaPreset('normal')">Normal + Low Alert</button>
+          <button class="btn-sm amber" data-preset="edge" onclick="setQuotaPreset('edge')">0% vs -- (Missing)</button>
+        </div>
+        <div class="log-line" id="eventLog">Ready: tap Mic/GPT/Enter, tap AI Quota bar, or swipe left/right between Home and Vibe Macro Deck.</div>
       </div>
-      <div class="mac-foot">Pipeline: ESP32-S3 Mic → BLE GATT (86 B IMA ADPCM) → Swift Core Audio → BlackHole 2ch</div>
     </div>
 
     <div class="dial-wrap">
@@ -168,7 +309,9 @@
         <div class="pwr" title="Side PWR button"></div>
         <canvas id="dial" width="466" height="466"></canvas>
       </div>
-      <div class="dial-cap">Click <b>Mic</b>, <b>GPT</b>, <b>Enter</b>, or <b>Weekly limit</b> directly on the 466×466 AMOLED screen</div>
+      <div class="dial-cap">
+        Direct 466×466 AMOLED interaction: tap <b>Mic</b>, <b>GPT</b>, <b>Enter</b>, <b>AI Quota</b>, or the <b>Companion badge</b>; swipe left/right for <b>Vibe Macro Deck</b>.
+      </div>
     </div>
   </div>
 
@@ -178,7 +321,25 @@ const ctx = canvas.getContext('2d');
 const editorArea = document.getElementById('editorArea');
 const macBadge = document.getElementById('macBadge');
 const stepText = document.getElementById('stepText');
+const stepDot = document.getElementById('stepDot');
 const selectBtn = document.getElementById('selectBtn');
+const eventLog = document.getElementById('eventLog');
+const paletteToast = document.getElementById('paletteToast');
+
+const COLORS = {
+  bg: '#000000',
+  panel: '#0B141B',
+  panelBorder: '#263742',
+  cyan: '#64E9FF',
+  cyanMajor: '#9AF2FF',
+  purple: '#A78BFA',
+  green: '#5EF2B5',
+  amber: '#FFB454',
+  red: '#FF5C72',
+  text: '#E6F2F8',
+  muted: '#8FA8B8',
+  grok: '#E6EDF5',
+};
 
 const WORDS = "We should finalize the BLE audio pipeline, verify Core Audio latency under 50 milliseconds, and publish the release notes by Friday.".split(" ");
 const ITEMS = [
@@ -187,261 +348,843 @@ const ITEMS = [
   "Publish release notes by Friday"
 ];
 
-let state = 'idle'; // idle | recording | transcribed | selected | checklist | committed
-let showQuotaDetail = false;
-let wordCount = 0;
-let recStart = 0;
-let activeBtn = -1;
-let timers = [];
+const QUOTA_PRESETS = {
+  normal: {
+    weekly: [
+      { name: 'Codex', short: 'CDX', val: 78, color: COLORS.cyan },
+      { name: 'Gemini A', short: 'GEM A', val: 16, color: COLORS.purple },
+      { name: 'Gemini B', short: 'GEM B', val: 8, color: COLORS.purple },
+      { name: 'Grok', short: 'GRK', val: 64, color: COLORS.grok },
+    ],
+    fiveHour: [
+      { name: 'Codex', short: 'CDX', val: 94, color: COLORS.cyan },
+      { name: 'Gemini A', short: 'GEM A', val: 48, color: COLORS.purple },
+      { name: 'Gemini B', short: 'GEM B', val: 18, color: COLORS.purple },
+      { name: 'Grok', short: 'GRK', val: null, color: COLORS.grok },
+    ],
+  },
+  edge: {
+    weekly: [
+      { name: 'Codex', short: 'CDX', val: 0, color: COLORS.cyan },
+      { name: 'Gemini A', short: 'GEM A', val: null, color: COLORS.purple },
+      { name: 'Gemini B', short: 'GEM B', val: 14, color: COLORS.purple },
+      { name: 'Grok', short: 'GRK', val: 88, color: COLORS.grok },
+    ],
+    fiveHour: [
+      { name: 'Codex', short: 'CDX', val: 0, color: COLORS.cyan },
+      { name: 'Gemini A', short: 'GEM A', val: null, color: COLORS.purple },
+      { name: 'Gemini B', short: 'GEM B', val: 5, color: COLORS.purple },
+      { name: 'Grok', short: 'GRK', val: 100, color: COLORS.grok },
+    ],
+  },
+};
 
-function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+const MACROS = [
+  { id: 'm0', label: 'Accept', hint: 'Cmd+Enter', color: COLORS.green, x: 152, y: 186 },
+  { id: 'm1', label: 'Palette', hint: 'Cmd+Shift+P', color: COLORS.amber, x: 314, y: 186 },
+  { id: 'm2', label: 'New Chat', hint: 'Cmd+N', color: COLORS.cyan, x: 152, y: 296 },
+  { id: 'm3', label: 'Comment', hint: 'Cmd+/', color: COLORS.purple, x: 314, y: 296 },
+];
+
+const sim = {
+  flow: 'idle', // idle | recording | transcribed | selected | checklist | committed
+  page: 'home', // home | macro | quota
+  face: 'idle', // idle | speaking | working | done | sleeping
+  companionOverlay: false,
+  controlsVisible: false,
+  startledUntil: 0,
+  quotaTab: 'weekly', // weekly | fiveHour
+  quotaPreset: 'normal',
+  remainingSec: 120,
+  wordCount: 0,
+  recStart: 0,
+  lastTick: performance.now(),
+  activeBtn: -1,
+  activeMacro: -1,
+  commented: false,
+  orbitLevels: new Array(48).fill(0.1),
+  recTimers: [],
+  autoplayTimers: [],
+  uiTimers: [],
+};
+
+function log(msg) {
+  eventLog.textContent = msg;
+}
+
+function clearRecTimers() {
+  sim.recTimers.forEach(clearTimeout);
+  sim.recTimers = [];
+}
+
+function clearAutoplayTimers() {
+  sim.autoplayTimers.forEach(clearTimeout);
+  sim.autoplayTimers = [];
+}
+
+function clearUiTimers() {
+  sim.uiTimers.forEach(clearTimeout);
+  sim.uiTimers = [];
+}
+
+function clearAllTimers() {
+  clearRecTimers();
+  clearAutoplayTimers();
+  clearUiTimers();
+}
+
+function quotaColor(item) {
+  if (item.val === null) return '#4E6474';
+  if (item.val < 10) return COLORS.red;
+  if (item.val < 20) return COLORS.amber;
+  return item.color;
+}
+
+function syncToolbar() {
+  document.querySelectorAll('[data-page]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.page === sim.page);
+  });
+  document.querySelectorAll('[data-face]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.face === sim.face);
+  });
+  document.querySelectorAll('[data-preset]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.preset === sim.quotaPreset);
+  });
+}
 
 function updateMac() {
-  if (state === 'idle') {
+  if (sim.flow === 'idle') {
     editorArea.innerHTML = '<span class="placeholder">Tap <b>Mic</b> on VoiceDial to start dictating English...</span>';
     macBadge.textContent = 'BLE Ready'; macBadge.className = 'mac-badge';
-    stepText.textContent = 'STEP 1 / 3 · Click Mic on VoiceDial to dictate English';
+    stepText.textContent = 'STEP 1 / 3 · Tap Mic on VoiceDial Orbit to dictate English';
+    stepDot.style.background = COLORS.cyan;
     selectBtn.disabled = true;
-  } else if (state === 'recording') {
-    editorArea.innerHTML = WORDS.slice(0, wordCount).join(' ') + '<span style="color:#0ea5e9">|</span>';
-    macBadge.textContent = 'Live Voice Input'; macBadge.className = 'mac-badge rec';
-    stepText.textContent = 'STEP 1 / 3 · Dictating over BLE GATT (tap face or Mic to stop)';
+  } else if (sim.flow === 'recording') {
+    editorArea.innerHTML = WORDS.slice(0, sim.wordCount).join(' ') + '<span style="color:#0ea5e9">|</span>';
+    macBadge.textContent = sim.remainingSec <= 15 ? `Mic ${Math.ceil(sim.remainingSec)}s left` : 'Live Voice Input';
+    macBadge.className = sim.remainingSec <= 15 ? 'mac-badge warn' : 'mac-badge rec';
+    stepText.textContent = 'STEP 1 / 3 · Streaming BLE Audio (tap face for controls, tap Mic to stop)';
+    stepDot.style.background = sim.remainingSec <= 15 ? COLORS.amber : COLORS.cyan;
     selectBtn.disabled = true;
-  } else if (state === 'transcribed') {
-    editorArea.textContent = WORDS.join(' ');
-    macBadge.textContent = 'Transcript Ready'; macBadge.className = 'mac-badge';
+  } else if (sim.flow === 'transcribed') {
+    const txt = WORDS.join(' ');
+    editorArea.innerHTML = sim.commented
+      ? `<div class="commented">// ${txt}</div>`
+      : txt;
+    macBadge.textContent = sim.commented ? 'Commented (Cmd+/)' : 'Transcript Ready';
+    macBadge.className = 'mac-badge';
     stepText.textContent = 'STEP 2 / 3 · Click "Select Transcript on Mac", then tap GPT on VoiceDial';
+    stepDot.style.background = COLORS.purple;
     selectBtn.disabled = false;
-  } else if (state === 'selected') {
+  } else if (sim.flow === 'selected') {
     editorArea.innerHTML = '<span class="highlighted">' + WORDS.join(' ') + '</span>';
     macBadge.textContent = 'Text Selected'; macBadge.className = 'mac-badge gpt';
-    stepText.textContent = 'STEP 2 / 3 · Now tap GPT (bottom-left) on VoiceDial to format as checkboxes';
+    stepText.textContent = 'STEP 2 / 3 · Tap GPT (bottom-left) on VoiceDial to rewrite as checkboxes';
+    stepDot.style.background = COLORS.purple;
     selectBtn.disabled = true;
-  } else if (state === 'checklist' || state === 'committed') {
-    editorArea.innerHTML = ITEMS.map((it, i) =>
+  } else if (sim.flow === 'checklist' || sim.flow === 'committed') {
+    editorArea.innerHTML = ITEMS.map((it) =>
       `<label class="check-item"><input type="checkbox" onchange="this.parentElement.classList.toggle('done', this.checked)" /><span>${it}</span></label>`
     ).join('');
-    macBadge.textContent = state === 'committed' ? '✓ Committed' : 'Formatted';
-    macBadge.className = state === 'committed' ? 'mac-badge ok' : 'mac-badge gpt';
-    stepText.textContent = state === 'committed'
-      ? 'Done! Try checking off items, clicking Weekly limit, or Reset.'
+    macBadge.textContent = sim.flow === 'committed' ? '✓ Committed' : 'Formatted';
+    macBadge.className = sim.flow === 'committed' ? 'mac-badge ok' : 'mac-badge gpt';
+    stepText.textContent = sim.flow === 'committed'
+      ? 'Done! Explore AI Quota (Weekly/5h), Companion moods, or swipe left for Vibe Macro Deck.'
       : 'STEP 3 / 3 · Tap Enter (bottom-right) on VoiceDial to commit';
+    stepDot.style.background = sim.flow === 'committed' ? COLORS.green : COLORS.purple;
     selectBtn.disabled = true;
+  }
+  syncToolbar();
+}
+
+function toggleSelect(fromAutoplay = false) {
+  if (!fromAutoplay) clearAutoplayTimers();
+  if (sim.flow === 'transcribed') {
+    sim.commented = false;
+    sim.flow = 'selected';
+    updateMac();
+    log('Mac Editor: transcript selected.');
   }
 }
 
-function toggleSelect() {
-  if (state === 'transcribed') { state = 'selected'; updateMac(); }
-}
-
-function startRecording() {
-  clearTimers();
-  showQuotaDetail = false;
-  state = 'recording';
-  wordCount = 1;
-  recStart = performance.now();
+function startRecording(initialRemainingSec = 120, fromAutoplay = false) {
+  clearRecTimers();
+  if (!fromAutoplay) clearAutoplayTimers();
+  sim.page = 'home';
+  sim.companionOverlay = false;
+  sim.controlsVisible = false;
+  sim.flow = 'recording';
+  sim.face = 'speaking';
+  sim.remainingSec = initialRemainingSec;
+  sim.wordCount = 1;
+  sim.commented = false;
+  sim.recStart = performance.now();
   updateMac();
+  log(`Mic started: 0.1s chime → stream active → HID shortcut sent (${initialRemainingSec}s window).`);
   for (let i = 2; i <= WORDS.length; i++) {
-    timers.push(setTimeout(() => {
-      if (state !== 'recording') return;
-      wordCount = i;
+    sim.recTimers.push(setTimeout(() => {
+      if (sim.flow !== 'recording') return;
+      sim.wordCount = i;
       updateMac();
-      if (i === WORDS.length) {
-        timers.push(setTimeout(() => {
-          if (state === 'recording') { state = 'transcribed'; updateMac(); }
-        }, 450));
+      if (i === WORDS.length && initialRemainingSec === 120) {
+        sim.recTimers.push(setTimeout(() => {
+          if (sim.flow === 'recording') stopRecording(fromAutoplay);
+        }, 480));
       }
     }, i * 190));
   }
 }
 
-function triggerGPT() {
-  if (state !== 'selected' && state !== 'transcribed') return;
-  activeBtn = 1;
-  macBadge.textContent = 'GPT Reformatting...'; macBadge.className = 'mac-badge gpt';
-  timers.push(setTimeout(() => { activeBtn = -1; state = 'checklist'; updateMac(); }, 650));
+function stopRecording(fromAutoplay = false) {
+  clearRecTimers();
+  if (!fromAutoplay) clearAutoplayTimers();
+  sim.flow = 'transcribed';
+  sim.face = 'idle';
+  sim.controlsVisible = false;
+  updateMac();
+  log('Mic stopped: audio stream closed cleanly.');
 }
 
-function triggerEnter() {
-  activeBtn = 2;
-  timers.push(setTimeout(() => {
-    activeBtn = -1;
-    if (state === 'checklist') { state = 'committed'; updateMac(); }
-  }, 350));
+function triggerGPT(fromAutoplay = false) {
+  if (!fromAutoplay) clearAutoplayTimers();
+  if (sim.flow !== 'selected' && sim.flow !== 'transcribed') {
+    log('GPT key pressed (Right Cmd+Shift): select transcript first to see checklist rewrite.');
+    return;
+  }
+  sim.activeBtn = 1;
+  sim.face = 'working';
+  macBadge.textContent = 'GPT Reformatting...';
+  macBadge.className = 'mac-badge gpt';
+  log('GPT (Right Cmd+Shift) triggered: Companion switches to Working (purple orbit).');
+  sim.uiTimers.push(setTimeout(() => {
+    sim.activeBtn = -1;
+    sim.flow = 'checklist';
+    sim.face = 'done';
+    updateMac();
+    log('GPT rewrite complete: Companion switches to Done (green smile).');
+  }, 700));
+}
+
+function triggerEnter(fromAutoplay = false) {
+  if (!fromAutoplay) clearAutoplayTimers();
+  sim.activeBtn = 2;
+  log('Enter key sent over BLE HID.');
+  sim.uiTimers.push(setTimeout(() => {
+    sim.activeBtn = -1;
+    if (sim.flow === 'checklist') {
+      sim.flow = 'committed';
+      sim.face = 'done';
+      updateMac();
+    }
+  }, 320));
+}
+
+function triggerMacro(index) {
+  clearAutoplayTimers();
+  const mk = MACROS[index];
+  if (!mk) return;
+  sim.activeMacro = index;
+  sim.uiTimers.push(setTimeout(() => { sim.activeMacro = -1; }, 220));
+  log(`Vibe Macro Deck sent BLE HID: ${mk.label} (${mk.hint})`);
+  if (mk.id === 'm0') {
+    if (sim.flow === 'checklist') { sim.flow = 'committed'; sim.face = 'done'; updateMac(); }
+    else { macBadge.textContent = 'Accepted (Cmd+Enter)'; macBadge.className = 'mac-badge ok'; }
+  } else if (mk.id === 'm1') {
+    paletteToast.classList.add('show');
+    sim.uiTimers.push(setTimeout(() => paletteToast.classList.remove('show'), 1800));
+  } else if (mk.id === 'm2') {
+    resetDemo();
+    log('New Chat (Cmd+N): editor cleared for a fresh prompt.');
+  } else if (mk.id === 'm3') {
+    if (sim.flow === 'transcribed') {
+      sim.commented = !sim.commented;
+      updateMac();
+    } else {
+      macBadge.textContent = 'Toggled Comment (Cmd+/)'; macBadge.className = 'mac-badge gpt';
+    }
+  }
+}
+
+function setPage(p) {
+  if (sim.flow === 'recording' && p !== 'home') {
+    log('Page swipe locked while recording — stop Mic first.');
+    return;
+  }
+  clearAutoplayTimers();
+  sim.page = p;
+  sim.companionOverlay = false;
+  syncToolbar();
+  log(`Page → ${p}`);
+}
+
+function setFace(mode) {
+  clearAutoplayTimers();
+  if (sim.flow === 'recording') stopRecording(false);
+  sim.page = 'home';
+  sim.face = mode;
+  syncToolbar();
+  log(`Companion state → ${mode}`);
+}
+
+function setQuotaPreset(preset) {
+  sim.quotaPreset = preset;
+  syncToolbar();
+  log(`Quota dataset → ${preset === 'edge' ? '0% (red outline) vs -- (missing dashed)' : 'Normal + Low alert (<20% amber, <10% red)'}`);
+}
+
+function jumpLast15() {
+  startRecording(15, false);
+  log('Jumped to final 15s: Voice Orbit countdown arc turns amber (#FFB454).');
 }
 
 function resetDemo() {
-  clearTimers();
-  state = 'idle'; showQuotaDetail = false; wordCount = 0; activeBtn = -1;
+  clearAllTimers();
+  sim.flow = 'idle';
+  sim.page = 'home';
+  sim.face = 'idle';
+  sim.companionOverlay = false;
+  sim.controlsVisible = false;
+  sim.remainingSec = 120;
+  sim.wordCount = 0;
+  sim.activeBtn = -1;
+  sim.activeMacro = -1;
+  sim.commented = false;
+  paletteToast.classList.remove('show');
   updateMac();
 }
 
 function runAutoplay() {
   resetDemo();
-  timers.push(setTimeout(startRecording, 400));
-  timers.push(setTimeout(() => { state = 'selected'; updateMac(); }, 5200));
-  timers.push(setTimeout(triggerGPT, 6100));
-  timers.push(setTimeout(triggerEnter, 7600));
+  sim.autoplayTimers.push(setTimeout(() => startRecording(120, true), 400));
+  sim.autoplayTimers.push(setTimeout(() => toggleSelect(true), 5300));
+  sim.autoplayTimers.push(setTimeout(() => triggerGPT(true), 6100));
+  sim.autoplayTimers.push(setTimeout(() => triggerEnter(true), 7600));
 }
 
-function rrect(x, y, w, h, r, fill, stroke) {
+function rrect(x, y, w, h, r, fill, stroke, lineWidth = 1.6) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+}
+
+function drawQuotaBar(x, y, w, h, val, color) {
+  if (val === null) {
+    rrect(x, y, w, h, h / 2, '#131E26');
+    ctx.strokeStyle = '#3B4F5E';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y + h / 2);
+    ctx.lineTo(x + w - 4, y + h / 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    return;
+  }
+  if (val === 0) {
+    rrect(x, y, w, h, h / 2, '#1D1116', COLORS.red, 1.4);
+    return;
+  }
+  rrect(x, y, w, h, h / 2, '#162530');
+  const fillW = Math.max(h, Math.min(w, (w * val) / 100));
+  rrect(x, y, fillW, h, h / 2, color);
+}
+
+function drawOrbit(now, peak) {
+  const cx = 233, cy = 233, segs = 48;
+  const recording = sim.flow === 'recording';
+  const warn = recording && sim.remainingSec <= 15;
+  const spinHead = Math.floor((now / 45) % segs);
+
+  for (let i = 0; i < segs; i++) {
+    const major = i % 4 === 0;
+    const angle = (i / segs) * Math.PI * 2 - Math.PI / 2;
+    let target = major ? 0.34 : 0.12;
+    let color = major ? '#3D7184' : '#203846';
+    if (recording) {
+      const wave = 0.5 + 0.5 * Math.sin(now * 0.012 + i * 0.52);
+      target = Math.min(1, 0.16 + peak * (0.45 + 0.55 * wave));
+      color = warn ? COLORS.amber : (major ? COLORS.cyanMajor : COLORS.cyan);
+    } else if (sim.face === 'working') {
+      const dist = (i - spinHead + segs) % segs;
+      target = dist < 12 ? 0.2 + ((12 - dist) / 12) * 0.72 : (major ? 0.25 : 0.1);
+      color = dist < 12 ? COLORS.purple : '#203846';
+    } else if (sim.face === 'done') {
+      target = (major ? 0.45 : 0.28) + 0.22 * Math.sin(now * 0.006);
+      color = COLORS.green;
+    } else if (sim.face === 'sleeping') {
+      target = major ? 0.16 : 0.06;
+      color = '#1E2E39';
+    }
+    sim.orbitLevels[i] += (target - sim.orbitLevels[i]) * 0.26;
+    const r0 = 216;
+    const r1 = r0 + 2 + sim.orbitLevels[i] * 11;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = major ? 2.6 : 2.0;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * r0, cy + Math.sin(angle) * r0);
+    ctx.lineTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+    ctx.stroke();
+  }
+
+  if (recording) {
+    const frac = Math.max(0, Math.min(1, sim.remainingSec / 120));
+    ctx.strokeStyle = '#15222C';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 207, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = warn ? COLORS.amber : COLORS.cyan;
+    ctx.lineWidth = 3.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 207, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+    ctx.stroke();
+  }
+}
+
+function drawFullFace(now, peak) {
+  const mode = now < sim.startledUntil ? 'startled' : (sim.flow === 'recording' ? 'speaking' : sim.face);
+  const blink = (mode === 'idle' || mode === 'speaking') && ((now % 4100) > 3930);
+  const phase = Math.floor((now / 240) % 4);
+  const look = mode === 'idle' ? (phase === 1 ? -12 : phase === 3 ? 12 : 0) : 0;
+  const level = mode === 'speaking' ? Math.min(6, Math.round(peak * 6)) : 0;
+  const colorMap = {
+    idle: '#E8F6FC',
+    speaking: COLORS.cyan,
+    working: COLORS.purple,
+    done: COLORS.green,
+    sleeping: '#587386',
+    startled: COLORS.amber,
+  };
+  const ink = colorMap[mode] || '#E8F6FC';
+
+  for (let eye = 0; eye < 2; eye++) {
+    const x = 152 + eye * 162 + look;
+    const y = 172;
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = ink;
+    if (mode === 'sleeping') {
+      ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(x, y + 6, 23, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    } else if (mode === 'done') {
+      ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(x, y + 12, 24, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+    } else if (mode === 'startled') {
+      ctx.beginPath(); ctx.arc(x, y, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+    } else if (blink) {
+      rrect(x - 28, y - 5, 56, 10, 5, ink);
+    } else if (mode === 'working') {
+      const p = phase % 2 === 0 ? 2 : 0;
+      rrect(x - 22 - p, y - 30 - p, 44 + p * 2, 60 + p * 2, 20, ink);
+      const dx = phase === 0 ? -7 : phase === 2 ? 7 : 0;
+      const dy = phase === 1 ? -7 : phase === 3 ? 7 : 0;
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x + dx, y + dy, 8, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const lift = mode === 'speaking' ? level * 2 : 0;
+      rrect(x - 22, y - 34 - lift, 44, 68 + lift, 22, ink);
+    }
+  }
+
+  if (mode === 'sleeping') {
+    const fy = (phase % 4) * 5;
+    ctx.fillStyle = ink; ctx.font = 'bold 20px -apple-system, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Z', 336, 128 - fy);
+    ctx.font = 'bold 14px -apple-system, sans-serif';
+    ctx.fillText('z', 356, 114 - fy);
+  }
+
+  if (mode === 'speaking') {
+    const heights = [8, 22, 36, 52, 68, 82, 94];
+    const h = heights[level];
+    const w = 72 + 8 * level;
+    rrect(233 - w / 2, 272, w, h, h / 2, ink);
+  } else if (mode === 'done') {
+    ctx.strokeStyle = ink; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(233, 274, 30, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  } else if (mode === 'working') {
+    for (let i = 0; i < 3; i++) {
+      const b = (phase + i) % 3 === 0 ? -7 : 0;
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(203 + i * 30, 304 + b, 7, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (mode === 'startled') {
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.ellipse(233, 308, 18, 24, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (mode === 'sleeping') {
+    rrect(217, 302, 32, 6, 3, ink);
+  } else {
+    rrect(205, 300, 56, 8, 4, ink);
+  }
+
+  // Bottom hint pill
+  const label = sim.flow === 'recording'
+    ? (sim.remainingSec <= 15 ? `Mic ${Math.ceil(sim.remainingSec)}s  >` : 'Mic on  >')
+    : 'Tap to return';
+  rrect(158, 392, 150, 28, 14, COLORS.panel, COLORS.panelBorder, 1.3);
+  ctx.fillStyle = sim.flow === 'recording' && sim.remainingSec <= 15 ? COLORS.amber : COLORS.cyan;
+  ctx.beginPath(); ctx.arc(174, 406, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = COLORS.text; ctx.font = '600 12.5px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(label, 238, 410);
+}
+
+function drawCompactBadge(now) {
+  const mode = now < sim.startledUntil ? 'startled' : sim.face;
+  const phase = Math.floor((now / 350) % 4);
+  const x = 350, y = 123, w = 58, h = 56;
+  const accent = mode === 'working' ? COLORS.purple
+    : mode === 'done' ? COLORS.green
+    : mode === 'sleeping' ? '#587386'
+    : mode === 'startled' ? COLORS.amber
+    : '#E8F6FC';
+  rrect(x, y, w, h, 14, COLORS.panel, mode === 'idle' ? COLORS.panelBorder : accent, 1.5);
+  const cx = x + w / 2, cy = y + 23;
+  ctx.fillStyle = accent; ctx.strokeStyle = accent;
+  if (mode === 'sleeping') {
+    ctx.fillRect(cx - 13, cy, 8, 2); ctx.fillRect(cx + 5, cy, 8, 2);
+    ctx.font = 'bold 11px -apple-system, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(phase % 2 === 0 ? 'zZ' : 'Zz', cx, y + 45);
+  } else if (mode === 'done') {
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(cx - 10, cy + 2, 5, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + 10, cy + 2, 5, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy + 12, 8, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  } else if (mode === 'startled') {
+    ctx.beginPath(); ctx.arc(cx - 10, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + 10, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(cx - 10, cy, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + 10, cy, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(cx, cy + 15, 4, 0, Math.PI * 2); ctx.fill();
+  } else {
+    const look = mode === 'idle' ? (phase === 1 ? -2 : phase === 3 ? 2 : 0) : 0;
+    const blink = mode === 'idle' && (now % 4100 > 3940);
+    if (blink) {
+      ctx.fillRect(cx - 13, cy - 1, 8, 3); ctx.fillRect(cx + 5, cy - 1, 8, 3);
+    } else {
+      rrect(cx - 13 + look, cy - 6, 8, 12, 4, accent);
+      rrect(cx + 5 + look, cy - 6, 8, 12, 4, accent);
+    }
+    if (mode === 'working') {
+      for (let i = 0; i < 3; i++) {
+        const dy = (phase + i) % 3 === 0 ? -2 : 0;
+        ctx.beginPath(); ctx.arc(cx - 8 + i * 8, cy + 15 + dy, 2, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      rrect(cx - 8, cy + 14, 16, 3, 1.5, accent);
+    }
+  }
 }
 
 function drawMicIcon(cx, cy) {
-  ctx.strokeStyle = '#dff6ff'; ctx.fillStyle = '#dff6ff'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.roundRect(cx - 12, cy - 28, 24, 36, 12); ctx.fill();
+  ctx.strokeStyle = '#E6FAFF'; ctx.fillStyle = '#E6FAFF'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.roundRect(cx - 12, cy - 27, 24, 35, 12); ctx.fill();
   ctx.beginPath(); ctx.arc(cx, cy - 2, 21, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(cx, cy + 19); ctx.lineTo(cx, cy + 31); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(cx - 12, cy + 31); ctx.lineTo(cx + 12, cy + 31); ctx.stroke();
 }
 
 function drawGptIcon(cx, cy) {
-  ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#DCEBF4'; ctx.lineWidth = 3.2;
   for (let i = 0; i < 6; i++) {
     const a = (i * Math.PI) / 3;
     ctx.beginPath();
-    ctx.arc(cx + Math.cos(a) * 11, cy + Math.sin(a) * 11, 12, a - 0.8, a + 2.1);
+    ctx.arc(cx + Math.cos(a) * 10, cy + Math.sin(a) * 10, 11, a - 0.8, a + 2.1);
     ctx.stroke();
   }
 }
 
 function drawEnterIcon(cx, cy) {
-  ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#E4D2FF'; ctx.lineWidth = 4.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(cx + 22, cy - 14); ctx.lineTo(cx + 22, cy + 6); ctx.lineTo(cx - 20, cy + 6);
-  ctx.moveTo(cx - 8, cy - 6); ctx.lineTo(cx - 20, cy + 6); ctx.lineTo(cx - 8, cy + 18);
+  ctx.moveTo(cx + 20, cy - 13); ctx.lineTo(cx + 20, cy + 6); ctx.lineTo(cx - 18, cy + 6);
+  ctx.moveTo(cx - 7, cy - 5); ctx.lineTo(cx - 18, cy + 6); ctx.lineTo(cx - 7, cy + 17);
   ctx.stroke();
 }
 
-function draw(now) {
-  ctx.clearRect(0, 0, 466, 466);
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 466, 466);
-
-  if (state === 'recording') {
-    const t = (now - recStart) / 1000;
-    const raw = Math.abs(Math.sin(t * 7.8)) * 0.65 + Math.abs(Math.sin(t * 13.4 + 0.8)) * 0.35;
-    const level = Math.min(6, Math.max(0, Math.round(raw * 6)));
-    const blink = (t % 3.4) > 3.25;
-    const mh = [6, 25, 43, 62, 81, 100, 118][level];
-    const mw = 84 + 8 * level;
-    ctx.fillStyle = '#fff';
-    for (let eye = 0; eye < 2; eye++) {
-      const ex = 147 + eye * 172, ey = (160 + eye * 24) - level * (eye === 0 ? 3 : 2);
-      if (blink) {
-        rrect(ex - 30, ey - 6, 60, 12, 6, '#fff');
-      } else {
-        const top = ey - 40 - level, bot = ey + 38 + level, sh = 15 - level;
-        ctx.beginPath(); ctx.arc(ex + sh, top, 29, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(ex - sh, bot, 29, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(ex + sh - 27, top - 8); ctx.lineTo(ex + sh + 27, top + 8);
-        ctx.lineTo(ex - sh + 27, bot + 8); ctx.lineTo(ex - sh - 27, bot - 8);
-        ctx.closePath(); ctx.fill();
-      }
-    }
-    rrect(233 - mw / 2, 295, mw, mh, mh / 2, '#fff');
-    ctx.strokeStyle = '#24333c'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(233, 233, 230, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = '#79ddeb'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(233, 233, 229, -Math.PI / 2, -Math.PI / 2 + Math.min(1, t / 4.5) * Math.PI * 2); ctx.stroke();
-    rrect(168, 405, 130, 28, 14, '#0b141b', '#263742');
-    ctx.fillStyle = '#79ddeb'; ctx.beginPath(); ctx.arc(184, 419, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#bfd5e2'; ctx.font = 'bold 14px -apple-system, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Mic on  >', 240, 424);
-    requestAnimationFrame(draw);
-    return;
+function drawPageDots(activeIdx) {
+  for (let i = 0; i < 2; i++) {
+    ctx.fillStyle = i === activeIdx ? COLORS.cyan : '#304452';
+    ctx.beginPath();
+    ctx.arc(225 + i * 16, 440, i === activeIdx ? 4 : 3, 0, Math.PI * 2);
+    ctx.fill();
   }
+}
 
-  if (showQuotaDetail) {
-    ctx.strokeStyle = '#24333c'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(233, 233, 231, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#cce6f0'; ctx.font = 'bold 20px -apple-system, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Quota Details', 233, 62);
-    const rows = [
-      ['Codex', '5h: 94%', 'Wk: 92%', '#79ddeb'],
-      ['Gemini A', '5h: 98%', 'Wk: 95%', '#cf9bff'],
-      ['Gemini B', '5h: 90%', 'Wk: 96%', '#cf9bff'],
-      ['Grok', '5h: --', 'Wk: 88%', '#e6edf5']
-    ];
-    rows.forEach((r, i) => {
-      const y = 104 + i * 62;
-      rrect(62, y, 342, 48, 12, '#0b141b', '#263742');
-      ctx.textAlign = 'left'; ctx.fillStyle = '#dfedf3'; ctx.font = 'bold 15px -apple-system, sans-serif';
-      ctx.fillText(r[0], 82, y + 29);
-      ctx.textAlign = 'right'; ctx.fillStyle = r[3];
-      ctx.fillText(r[1] + '   ' + r[2], 386, y + 29);
-    });
-    rrect(161, 376, 144, 42, 15, '#0b141b', '#79ddeb');
-    ctx.textAlign = 'center'; ctx.fillStyle = '#79ddeb'; ctx.font = 'bold 15px -apple-system, sans-serif';
-    ctx.fillText('Back', 233, 402);
-    requestAnimationFrame(draw);
-    return;
-  }
+function drawHome(now, peak) {
+  drawOrbit(now, peak);
 
-  // Home screen (exact 466x466 layout)
-  ctx.strokeStyle = '#24333c'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(233, 233, 231, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#cce6f0'; ctx.font = 'bold 20px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#D5EDF7'; ctx.font = '700 18px -apple-system, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('VoiceDial', 233, 33);
 
-  // Weekly quota pill
-  rrect(90, 47, 286, 61, 17, '#0b141b', '#263742');
-  ctx.fillStyle = '#aabfce'; ctx.font = 'bold 12px -apple-system, sans-serif';
-  ctx.fillText('Weekly limit | Left  >', 233, 63);
-  ctx.fillStyle = '#dfedf3'; ctx.font = 'bold 13px -apple-system, sans-serif';
-  ctx.fillText('Codex', 125, 81); ctx.fillText('Gemini', 233, 81); ctx.fillText('Grok', 341, 81);
-  ctx.strokeStyle = '#263742'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(161, 71); ctx.lineTo(161, 100); ctx.moveTo(233, 88); ctx.lineTo(233, 100); ctx.moveTo(305, 71); ctx.lineTo(305, 100); ctx.stroke();
-  ctx.fillStyle = '#79ddeb'; ctx.font = 'bold 16px -apple-system, sans-serif'; ctx.fillText('92%', 125, 101);
-  ctx.fillStyle = '#cf9bff'; ctx.font = 'bold 12px -apple-system, sans-serif'; ctx.fillText('A 95%', 197, 100); ctx.fillText('B 96%', 269, 100);
-  ctx.fillStyle = '#e6edf5'; ctx.font = 'bold 16px -apple-system, sans-serif'; ctx.fillText('88%', 341, 101);
+  // Mini AI Quota Header
+  rrect(90, 47, 286, 62, 16, COLORS.panel, COLORS.panelBorder, 1.4);
+  ctx.fillStyle = COLORS.muted; ctx.font = '700 10.5px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('AI Quota | Weekly  >', 233, 61);
+  const items = QUOTA_PRESETS[sim.quotaPreset].weekly;
+  items.forEach((it, idx) => {
+    const colX = 102 + idx * 67, colW = 60;
+    const c = quotaColor(it);
+    ctx.fillStyle = '#CFE0EA'; ctx.font = '700 9.5px -apple-system, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(it.short, colX, 79);
+    ctx.fillStyle = c; ctx.textAlign = 'right';
+    ctx.fillText(it.val === null ? '--' : `${it.val}%`, colX + colW, 79);
+    drawQuotaBar(colX, 90, colW, 8, it.val, c);
+  });
 
-  // Battery card
-  rrect(58, 123, 58, 56, 13, '#0b141b', '#263742');
-  rrect(72, 134, 28, 15, 3, null, '#bfd5e2');
-  ctx.fillStyle = '#bfd5e2'; ctx.fillRect(101, 138, 3, 7);
-  ctx.fillStyle = '#79ddeb'; ctx.fillRect(75, 137, 21, 9);
-  ctx.fillStyle = '#bfd5e2'; ctx.font = 'bold 14px -apple-system, sans-serif'; ctx.fillText('96%', 87, 169);
+  // Left Battery Card
+  rrect(58, 123, 58, 56, 14, COLORS.panel, COLORS.panelBorder, 1.4);
+  rrect(71, 136, 30, 15, 4, null, '#BFD5E2', 1.5);
+  ctx.fillStyle = '#BFD5E2'; ctx.fillRect(102, 140, 3, 7);
+  ctx.fillStyle = COLORS.cyan; ctx.fillRect(74, 139, 23, 9);
+  ctx.fillStyle = '#E6F2F8'; ctx.font = '700 12.5px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('96%', 87, 169);
 
-  // 3 circular buttons
+  // Right Companion Badge
+  drawCompactBadge(now);
+
+  // 3 Primary/Secondary Circular Keys (clear hierarchy: Primary Mic double-ring)
   const btns = [
-    { x: 233, y: 182, idle: '#3e6571', fill: '#083344', draw: drawMicIcon },
-    { x: 142, y: 301, idle: '#4d6264', fill: '#063322', draw: drawGptIcon },
-    { x: 324, y: 301, idle: '#654f77', fill: '#2a1444', draw: drawEnterIcon }
+    { x: 233, y: 182, primary: true, idle: '#56B8CC', fill: '#083344', draw: drawMicIcon },
+    { x: 142, y: 301, primary: false, idle: '#3D555C', fill: '#0B2F28', draw: drawGptIcon },
+    { x: 324, y: 301, primary: false, idle: '#524566', fill: '#271740', draw: drawEnterIcon },
   ];
   btns.forEach((b, i) => {
-    const act = activeBtn === i;
-    ctx.beginPath(); ctx.arc(b.x, b.y, 63, 0, Math.PI * 2);
-    ctx.fillStyle = act ? b.fill : '#060a0f'; ctx.fill();
-    ctx.strokeStyle = act ? '#79ddeb' : b.idle; ctx.lineWidth = act ? 3 : 2; ctx.stroke();
+    const act = sim.activeBtn === i || (i === 0 && sim.flow === 'recording');
+    if (b.primary) {
+      ctx.beginPath(); ctx.arc(b.x, b.y, 66, 0, Math.PI * 2);
+      ctx.strokeStyle = act ? COLORS.cyan : '#1E4B57'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(b.x, b.y, 62, 0, Math.PI * 2);
+    ctx.fillStyle = act ? b.fill : '#060C11'; ctx.fill();
+    ctx.strokeStyle = act ? COLORS.cyan : b.idle; ctx.lineWidth = act ? 3 : 2; ctx.stroke();
     b.draw(b.x, b.y);
   });
 
-  // Bottom status pill
-  const st = activeBtn === 1 ? 'GPT · Formatting...' : (state === 'committed' ? 'Enter sent' : 'BLE Ready');
-  rrect(164, 385, 138, 28, 14, '#0b141b', '#263742');
-  ctx.fillStyle = '#79ddeb'; ctx.beginPath(); ctx.arc(180, 399, 4, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#bfd5e2'; ctx.font = 'bold 14px -apple-system, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(st, 238, 404);
+  // Bottom Status Pill
+  const st = sim.controlsVisible ? 'Mic on  >'
+    : sim.face === 'working' ? 'Running · GPT'
+    : sim.face === 'done' ? 'Done · VoiceDial'
+    : sim.face === 'sleeping' ? 'Sleeping · Tap to wake'
+    : 'Connected';
+  const dotC = sim.controlsVisible ? (sim.remainingSec <= 15 ? COLORS.amber : COLORS.cyan)
+    : sim.face === 'working' ? COLORS.purple
+    : sim.face === 'done' ? COLORS.green
+    : COLORS.cyan;
+  rrect(128, 384, 210, 30, 15, COLORS.panel, COLORS.panelBorder, 1.4);
+  ctx.fillStyle = dotC; ctx.beginPath(); ctx.arc(144, 399, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = COLORS.text; ctx.font = '600 13px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(st, 239, 404);
+
+  drawPageDots(0);
+}
+
+function drawMacroPage(now, peak) {
+  drawOrbit(now, peak * 0.25);
+  ctx.fillStyle = COLORS.text; ctx.font = '700 17px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Vibe Macro Deck', 233, 66);
+  ctx.fillStyle = COLORS.muted; ctx.font = '600 11.5px -apple-system, sans-serif';
+  ctx.fillText('BLE HID Shortcuts', 233, 88);
+
+  MACROS.forEach((m, idx) => {
+    const active = sim.activeMacro === idx;
+    const w = 144, h = 92;
+    rrect(m.x - w / 2, m.y - h / 2, w, h, 18, active ? '#163140' : COLORS.panel, active ? '#FFFFFF' : m.color, active ? 2.4 : 1.8);
+    ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(m.x - w / 2 + 16, m.y - h / 2 + 16, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '700 16px -apple-system, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(m.label, m.x, m.y - 2);
+    ctx.fillStyle = COLORS.muted; ctx.font = '600 12px ui-monospace, Menlo, monospace';
+    ctx.fillText(m.hint, m.x, m.y + 22);
+  });
+
+  ctx.fillStyle = COLORS.muted; ctx.font = '600 11.5px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Swipe right to Home →', 233, 392);
+  drawPageDots(1);
+}
+
+function drawQuotaPage() {
+  ctx.strokeStyle = '#24333C'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(233, 233, 231, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.fillStyle = COLORS.text; ctx.font = '700 18px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('AI Usage Left', 233, 56);
+
+  // Weekly / 5h Segmented Toggle
+  rrect(123, 76, 220, 32, 16, COLORS.panel, COLORS.panelBorder, 1.3);
+  const pillX = sim.quotaTab === 'fiveHour' ? 235 : 127;
+  rrect(pillX, 79, 104, 26, 13, '#163240', COLORS.cyan, 1.3);
+  ctx.font = '700 12px -apple-system, sans-serif';
+  ctx.fillStyle = sim.quotaTab === 'weekly' ? '#FFFFFF' : COLORS.muted;
+  ctx.fillText('Weekly', 179, 96);
+  ctx.fillStyle = sim.quotaTab === 'fiveHour' ? '#FFFFFF' : COLORS.muted;
+  ctx.fillText('5 Hours', 287, 96);
+
+  const items = QUOTA_PRESETS[sim.quotaPreset][sim.quotaTab];
+  items.forEach((it, idx) => {
+    const y = 124 + idx * 58;
+    const c = quotaColor(it);
+    const border = it.val !== null && it.val < 10 ? COLORS.red
+      : it.val !== null && it.val < 20 ? COLORS.amber : COLORS.panelBorder;
+    rrect(68, y, 330, 48, 14, COLORS.panel, border, 1.3);
+    ctx.fillStyle = COLORS.text; ctx.font = '700 14px -apple-system, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(it.name, 84, y + 21);
+    ctx.fillStyle = c; ctx.font = '700 14.5px -apple-system, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(it.val === null ? '--' : `${it.val}%`, 382, y + 21);
+    drawQuotaBar(84, y + 32, 298, 7, it.val, c);
+  });
+
+  rrect(161, 376, 144, 38, 15, COLORS.panel, COLORS.panelBorder, 1.4);
+  ctx.fillStyle = COLORS.text; ctx.font = '700 14px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Back', 233, 399);
+}
+
+function draw(now) {
+  const dt = (now - sim.lastTick) / 1000;
+  sim.lastTick = now;
+
+  if (sim.flow === 'recording') {
+    sim.remainingSec = Math.max(0, sim.remainingSec - dt);
+    if (sim.remainingSec <= 15) updateMac();
+    if (sim.remainingSec <= 0) stopRecording();
+  }
+
+  const t = (now - sim.recStart) / 1000;
+  const peak = sim.flow === 'recording'
+    ? Math.min(1, Math.abs(Math.sin(t * 7.8)) * 0.65 + Math.abs(Math.sin(t * 13.4 + 0.8)) * 0.35)
+    : 0.12;
+
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, 466, 466);
+
+  const showFullFace = (sim.flow === 'recording' && !sim.controlsVisible) ||
+    (sim.page === 'home' && sim.companionOverlay);
+
+  if (showFullFace) {
+    drawOrbit(now, peak);
+    drawFullFace(now, peak);
+  } else if (sim.page === 'quota') {
+    drawQuotaPage();
+  } else if (sim.page === 'macro') {
+    drawMacroPage(now, peak);
+  } else {
+    drawHome(now, peak);
+  }
 
   requestAnimationFrame(draw);
 }
 
-canvas.addEventListener('click', (e) => {
+// Unified Gesture Controller (Swipe >= 56px, Max displacement <= 24px for Tap, Wake-without-mistap)
+let dragStart = null;
+let dragMaxDist = 0;
+let suppressTapAfterWake = false;
+
+function toCoords(e) {
   const rect = canvas.getBoundingClientRect();
-  const x = (e.clientX - rect.left) * (466 / rect.width);
-  const y = (e.clientY - rect.top) * (466 / rect.height);
-  if (state === 'recording') { clearTimers(); state = 'transcribed'; updateMac(); return; }
-  if (showQuotaDetail) { showQuotaDetail = false; return; }
-  if (x >= 90 && x <= 376 && y >= 47 && y <= 108) { showQuotaDetail = true; return; }
-  if (Math.hypot(x - 233, y - 182) <= 66) { startRecording(); return; }
-  if (Math.hypot(x - 142, y - 301) <= 66) { triggerGPT(); return; }
-  if (Math.hypot(x - 324, y - 301) <= 66) { triggerEnter(); return; }
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * 466,
+    y: ((e.clientY - rect.top) / rect.height) * 466,
+  };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  dragStart = toCoords(e);
+  dragMaxDist = 0;
+  suppressTapAfterWake = false;
+  if (sim.face === 'sleeping') {
+    sim.face = 'idle';
+    sim.startledUntil = performance.now() + 520;
+    suppressTapAfterWake = true;
+    syncToolbar();
+    log('Woke sleeping Companion (startled animation) — tap suppressed to prevent mistap.');
+  }
+  if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
 });
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragStart) return;
+  const pt = toCoords(e);
+  const d = Math.hypot(pt.x - dragStart.x, pt.y - dragStart.y);
+  if (d > dragMaxDist) dragMaxDist = d;
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  if (!dragStart) return;
+  const end = toCoords(e);
+  const dx = end.x - dragStart.x;
+  const dy = end.y - dragStart.y;
+  const maxDist = Math.max(dragMaxDist, Math.hypot(dx, dy));
+  dragStart = null;
+  dragMaxDist = 0;
+
+  if (suppressTapAfterWake) {
+    suppressTapAfterWake = false;
+    return;
+  }
+
+  if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    if (sim.flow === 'recording' || sim.companionOverlay) {
+      log('Swipe blocked while recording or in full-screen companion view.');
+      return;
+    }
+    if (sim.page === 'home' && dx < 0) setPage('macro');
+    else if ((sim.page === 'macro' || sim.page === 'quota') && dx > 0) setPage('home');
+    return;
+  }
+
+  if (maxDist > 24) return;
+  handleTap(end.x, end.y);
+});
+
+function handleTap(x, y) {
+  if (sim.flow === 'recording' && !sim.controlsVisible) {
+    sim.controlsVisible = true;
+    log('Recording controls revealed — tap Mic to stop or tap "Mic on >" to return to face.');
+    return;
+  }
+  if (sim.companionOverlay) {
+    sim.companionOverlay = false;
+    log('Returned to Home dashboard.');
+    return;
+  }
+  if (sim.controlsVisible && x >= 118 && x <= 348 && y >= 375 && y <= 422) {
+    sim.controlsVisible = false;
+    return;
+  }
+  if (sim.page === 'quota') {
+    if (x >= 123 && x <= 233 && y >= 76 && y <= 108) { sim.quotaTab = 'weekly'; log('Quota view → Weekly'); return; }
+    if (x > 233 && x <= 343 && y >= 76 && y <= 108) { sim.quotaTab = 'fiveHour'; log('Quota view → 5 Hours'); return; }
+    if (x >= 161 && x <= 305 && y >= 376 && y <= 414) { setPage('home'); return; }
+    return;
+  }
+  if (sim.page === 'macro') {
+    for (let i = 0; i < MACROS.length; i++) {
+      const m = MACROS[i];
+      if (Math.abs(x - m.x) <= 72 && Math.abs(y - m.y) <= 46) {
+        triggerMacro(i);
+        return;
+      }
+    }
+    return;
+  }
+
+  // Home page
+  if (sim.flow !== 'recording' && x >= 90 && x <= 376 && y >= 47 && y <= 109) {
+    setPage('quota');
+    return;
+  }
+  if (sim.flow !== 'recording' && x >= 350 && x <= 408 && y >= 123 && y <= 179) {
+    sim.companionOverlay = true;
+    log('Full-screen Companion view opened (tap to return).');
+    return;
+  }
+  if (Math.hypot(x - 233, y - 182) <= 68) {
+    if (sim.flow === 'recording') stopRecording();
+    else startRecording(120);
+    return;
+  }
+  if (Math.hypot(x - 142, y - 301) <= 68) { triggerGPT(); return; }
+  if (Math.hypot(x - 324, y - 301) <= 68) { triggerEnter(); return; }
+}
 
 updateMac();
 requestAnimationFrame(draw);

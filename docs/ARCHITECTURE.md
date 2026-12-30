@@ -55,3 +55,11 @@ To bridge the asynchronous CoreBluetooth delegate queue (producer) and the real-
 | **Mic** | `(233, 182)` | `Right Cmd` (`0x80`) | Start/stop voice dictation (triggered only after first valid audio packet) |
 | **GPT** | `(142, 301)` | `Right Cmd + Right Shift` (`0xA0`) | Invoke AI text transform on highlighted Mac text |
 | **Enter** | `(324, 301)` | `Enter` (`0x28`) | Commit formatted text / submit prompt |
+
+---
+
+## 4. VoiceDial Orbit v2 UI & Optional Telemetry
+
+- **Orbit Ring & 6-State Companion**: Pure-black AMOLED (`#000000`) renders a 48-tick ice-cyan Voice Orbit driven by onboard microphone peak levels (`≥15 FPS` partial redraw), a 120s countdown arc that turns amber (`#FFB454`) in the final 15s, and a 6-state Companion Face with 45s idle sleep and tap-to-wake mistap suppression.
+- **Vibe Macro Deck**: Horizontal swipe (locked while recording) switches to 4 BLE HID coding shortcuts (`Accept Cmd+Enter`, `Palette Cmd+Shift+P`, `New Chat Cmd+N`, `Comment Cmd+/`).
+- **Optional macOS Telemetry Poller**: Codex & agent activity (local OpenMausBot HTTP API), Gemini A/B (isolated Antigravity CLI profiles), and Grok (CodexBar CLI). Every provider is optional and degrades gracefully to `--`, clearly distinguished from `0%` exhausted quota.
