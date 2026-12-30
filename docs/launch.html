@@ -3,40 +3,75 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>VoiceDial — Cinetic 3.1 Launch Film Study (60 fps)</title>
+<title>VoiceDial v2 — 30s Cinetic Launch Film (60 fps)</title>
 <style>
   :root {
-    --bg: #f6f5f1; --panel: #ffffff; --border: #e4e2da;
-    --ink: #111317; --muted: #6b7280; --accent: #0ea5e9;
+    --bg: #05080f;
+    --panel: #0b121b;
+    --border: #1e2d3d;
+    --ink: #eef6fb;
+    --muted: #8ea6b8;
+    --cyan: #67e8f9;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
-    background: var(--bg); color: var(--ink);
-    display: flex; flex-direction: column; align-items: center; padding: 14px;
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
   }
-  .shell { width: 100%; max-width: 960px; }
+  .shell { width: 100%; max-width: 1040px; }
   .stage-wrap {
-    width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden;
-    border: 1px solid var(--border); box-shadow: 0 18px 48px rgba(15,23,42,0.10);
-    background: #f7f6f2; position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    background: #03060b;
+    position: relative;
   }
   canvas { width: 100%; height: 100%; display: block; }
   .controls {
-    margin-top: 12px; background: var(--panel); border: 1px solid var(--border);
-    border-radius: 12px; padding: 10px 14px;
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    margin-top: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
   button {
-    background: #111317; color: #fff; border: none; border-radius: 8px;
-    padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    background: var(--cyan);
+    color: #041017;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
   }
   button.sec {
-    background: #f1f0ea; color: #111317; border: 1px solid var(--border); font-weight: 500;
+    background: #101b27;
+    color: #d9eaf5;
+    border: 1px solid var(--border);
+    font-weight: 600;
   }
-  button.sec.active { background: #111317; color: #fff; border-color: #111317; }
-  input[type=range] { flex: 1; min-width: 140px; accent-color: #111317; }
-  .time { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); min-width: 86px; text-align: right; }
+  button.sec:hover { border-color: var(--cyan); color: #fff; }
+  input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--cyan); }
+  .time {
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 92px;
+    text-align: right;
+  }
   .beats { display: flex; gap: 6px; flex-wrap: wrap; }
 </style>
 </head>
@@ -48,15 +83,16 @@
   <div class="controls">
     <button id="btnPlay">Pause</button>
     <button id="btnReplay" class="sec">Replay</button>
-    <input id="scrub" type="range" min="0" max="720" value="0" />
-    <span class="time" id="timeLbl">0.00s / 12.0s</span>
+    <input id="scrub" type="range" min="0" max="1800" value="0" />
+    <span class="time" id="timeLbl">0.00s / 30.0s</span>
     <div class="beats">
-      <button class="sec beat" data-f="0">1. Open</button>
-      <button class="sec beat" data-f="168">2. Dictate</button>
-      <button class="sec beat" data-f="360">3. Rewrite</button>
-      <button class="sec beat" data-f="516">4. Proof</button>
-      <button class="sec beat" data-f="636">5. Mark</button>
-      <button id="btnTheme" class="sec">Dark Mode</button>
+      <button class="sec beat" data-s="0">1. Hook</button>
+      <button class="sec beat" data-s="3.0">2. BLE Stream</button>
+      <button class="sec beat" data-s="10.5">3. AI Rewrite</button>
+      <button class="sec beat" data-s="16.0">4. Macro Deck</button>
+      <button class="sec beat" data-s="21.5">5. Quota HUD</button>
+      <button class="sec beat" data-s="25.5">6. Proof</button>
+      <button class="sec beat" data-s="28.5">7. Mark</button>
     </div>
   </div>
 </div>
@@ -64,159 +100,491 @@
 <script>
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
-const W = 1280, H = 720, TOTAL = 720; // 12.0s @ 60fps
+const W = 1280, H = 720, DURATION = 30.0;
 
-let frame = 0, playing = true, dark = false, lastTs = 0;
-
-// Cinetic-style spring & cubic easings
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const map = (v, a, b) => clamp((v - a) / (b - a));
-const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
-const easeInOutCubic = t => { t = clamp(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2; };
-const springOut = t => {
-  t = clamp(t);
-  return 1 - Math.exp(-6.5 * t) * Math.cos(10.5 * t);
+const C = {
+  bg: "#03060b",
+  bgCard: "#0b131d",
+  bgPanel: "#0c151d",
+  border: "#1f3242",
+  text: "#eef6fb",
+  muted: "#8ea6b8",
+  cyan: "#67e8f9",
+  cyanMajor: "#c4f7ff",
+  amber: "#ffb454",
+  purple: "#a78bfa",
+  green: "#5ef2b5",
+  red: "#ff5c72",
+  font: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif',
+  mono: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace',
 };
 
-function palette() {
-  return dark ? {
-    bg: "#0b0e14", fg: "#f4f6fa", muted: "#8b95a7",
-    card: "#141923", border: "#242d3d", pillBg: "#1a2232",
-    cyan: "#38bdf8", emerald: "#34d399", sel: "rgba(56,189,248,0.22)"
-  } : {
-    bg: "#f6f5f1", fg: "#111317", muted: "#646b78",
-    card: "#ffffff", border: "#e3e0d6", pillBg: "#eceae2",
-    cyan: "#0284c7", emerald: "#059669", sel: "rgba(2,132,199,0.16)"
-  };
-}
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const map = (v, a, b) => clamp((v - a) / (b - a));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t), 3);
+const easeInOutCubic = (t) => {
+  t = clamp(t);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+};
+const springOut = (t) => {
+  t = clamp(t);
+  return 1 - Math.exp(-6.8 * t) * Math.cos(10.2 * t);
+};
 
-function roundRect(x, y, w, h, r) {
+function rrect(x, y, w, h, r, fill, stroke, lw = 1.5) {
   ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
 }
 
-// Draw exact 466x466 VoiceDial hardware silhouette at (cx, cy) with radius R
-function drawHardware(cx, cy, R, mode, tSec, pressState) {
-  ctx.save();
-  // Drop shadow
-  ctx.shadowColor = dark ? "rgba(0,0,0,0.65)" : "rgba(15,23,42,0.18)";
-  ctx.shadowBlur = R * 0.28;
-  ctx.shadowOffsetY = R * 0.09;
+function drawBackground(t, accentColor = C.cyan, glowX = W * 0.5, glowY = H * 0.54, glowAlpha = 0.14) {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, H);
 
-  // Brushed aluminum silver bezel
-  const grad = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-  grad.addColorStop(0, "#e5e7eb");
-  grad.addColorStop(0.45, "#9ca3af");
-  grad.addColorStop(1, "#4b5563");
+  // Subtle ambient studio glow
+  const g = ctx.createRadialGradient(glowX, glowY, 12, glowX, glowY, 520);
+  g.addColorStop(0, hexAlpha(accentColor, glowAlpha));
+  g.addColorStop(0.55, hexAlpha(accentColor, glowAlpha * 0.25));
+  g.addColorStop(1, "rgba(3,6,11,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle top film progress hairline
+  ctx.fillStyle = "rgba(255,255,255,0.06)";
+  ctx.fillRect(0, H - 3, W, 3);
+  ctx.fillStyle = accentColor;
+  ctx.fillRect(0, H - 3, W * clamp(t / DURATION), 3);
+}
+
+function hexAlpha(hex, a) {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// =========================================================================
+// 466x466 VoiceDial Orbit v2 Virtual Screen Renderer
+// =========================================================================
+function drawQuotaBar466(x, y, w, h, val, color) {
+  if (val === null) {
+    rrect(x, y, w, h, h / 2, "#131e26");
+    ctx.strokeStyle = "#486071";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y + h / 2);
+    ctx.lineTo(x + w - 5, y + h / 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    return;
+  }
+  if (val === 0) {
+    rrect(x, y, w, h, h / 2, "#1f1116", C.red, 1.6);
+    return;
+  }
+  rrect(x, y, w, h, h / 2, "#162530");
+  const fillW = Math.max(h, Math.min(w, (w * val) / 100));
+  rrect(x, y, fillW, h, h / 2, color);
+}
+
+function quotaColor(val) {
+  if (val === null) return "#647a8a";
+  if (val < 10) return C.red;
+  if (val < 20) return C.amber;
+  return C.cyan;
+}
+
+function drawOrbit466(t, opts) {
+  const cx = 233, cy = 233, segs = 48;
+  const { mode = "idle", peak = 0.15, remainingSec = 120, showArc = false, burst = 1 } = opts;
+  const warn = showArc && remainingSec <= 15;
+  const spinHead = Math.floor((t * 22) % segs);
+
+  for (let i = 0; i < segs; i++) {
+    const major = i % 4 === 0;
+    const angle = (i / segs) * Math.PI * 2 - Math.PI / 2;
+    let level = major ? 0.34 : 0.12;
+    let col = major ? "#3d7184" : "#203846";
+
+    if (mode === "speaking") {
+      const wave = 0.5 + 0.5 * Math.sin(t * 12 + i * 0.52);
+      level = Math.min(1, (0.18 + peak * (0.48 + 0.52 * wave)) * burst);
+      col = warn ? C.amber : (major ? C.cyanMajor : C.cyan);
+    } else if (mode === "working") {
+      const dist = (i - spinHead + segs) % segs;
+      level = dist < 13 ? 0.22 + ((13 - dist) / 13) * 0.75 : (major ? 0.24 : 0.1);
+      col = dist < 13 ? C.purple : "#233645";
+    } else if (mode === "done") {
+      level = (major ? 0.5 : 0.32) + 0.22 * Math.sin(t * 7);
+      col = C.green;
+    } else if (mode === "proof") {
+      const wave = 0.5 + 0.5 * Math.sin(t * 4.5 + i * 0.26);
+      level = (major ? 0.48 : 0.24) + 0.22 * wave;
+      col = major ? C.cyanMajor : C.cyan;
+    }
+
+    const r0 = 215;
+    const r1 = r0 + 2 + level * 12;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = major ? 2.8 : 2.1;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * r0, cy + Math.sin(angle) * r0);
+    ctx.lineTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+    ctx.stroke();
+  }
+
+  if (showArc) {
+    const frac = clamp(remainingSec / 120);
+    ctx.strokeStyle = "#15222c";
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 206, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = warn ? C.amber : C.cyan;
+    ctx.lineWidth = 4.0;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 206, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+    ctx.stroke();
+  }
+}
+
+function drawMicIcon466(cx, cy) {
+  ctx.strokeStyle = "#e6faff"; ctx.fillStyle = "#e6faff"; ctx.lineWidth = 4.4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.roundRect(cx - 12, cy - 27, 24, 35, 12); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy - 2, 21, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy + 19); ctx.lineTo(cx, cy + 31); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 12, cy + 31); ctx.lineTo(cx + 12, cy + 31); ctx.stroke();
+}
+
+function drawGptIcon466(cx, cy) {
+  ctx.strokeStyle = "#dcebf4"; ctx.lineWidth = 3.2;
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * 10, cy + Math.sin(a) * 10, 11, a - 0.8, a + 2.1);
+    ctx.stroke();
+  }
+}
+
+function drawEnterIcon466(cx, cy) {
+  ctx.strokeStyle = "#e4d2ff"; ctx.lineWidth = 4.2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(cx + 20, cy - 13); ctx.lineTo(cx + 20, cy + 6); ctx.lineTo(cx - 18, cy + 6);
+  ctx.moveTo(cx - 7, cy - 5); ctx.lineTo(cx - 18, cy + 6); ctx.lineTo(cx - 7, cy + 17);
+  ctx.stroke();
+}
+
+function drawCompactBadge466(t, faceMode = "idle") {
+  const x = 350, y = 123, w = 58, h = 56;
+  const accent = faceMode === "working" ? C.purple : faceMode === "done" ? C.green : "#e8f6fc";
+  rrect(x, y, w, h, 14, C.bgPanel, faceMode === "idle" ? C.border : accent, 1.5);
+  const cx = x + w / 2, cy = y + 23;
+  ctx.fillStyle = accent; ctx.strokeStyle = accent;
+  if (faceMode === "done") {
+    ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(cx - 10, cy + 2, 5, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + 10, cy + 2, 5, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy + 12, 8, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  } else {
+    rrect(cx - 13, cy - 6, 8, 12, 4, accent);
+    rrect(cx + 5, cy - 6, 8, 12, 4, accent);
+    if (faceMode === "working") {
+      const ph = Math.floor(t * 4) % 3;
+      for (let i = 0; i < 3; i++) {
+        const dy = (ph + i) % 3 === 0 ? -2.5 : 0;
+        ctx.beginPath(); ctx.arc(cx - 8 + i * 8, cy + 15 + dy, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      rrect(cx - 8, cy + 14, 16, 3, 1.5, accent);
+    }
+  }
+}
+
+function drawHome466(t, opts) {
+  const { activeBtn = -1, faceMode = "idle", quotaGlow = false, statusText = "Connected", statusCol = C.cyan } = opts;
+  drawOrbit466(t, { mode: faceMode === "idle" ? "idle" : faceMode, peak: 0.25 });
+
+  ctx.fillStyle = "#d5edf7"; ctx.font = `700 18px ${C.font}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  ctx.fillText("VoiceDial", 233, 33);
+
+  // Mini AI Quota Header
+  rrect(90, 47, 286, 62, 16, C.bgPanel, quotaGlow ? C.cyan : C.border, quotaGlow ? 2.2 : 1.4);
+  ctx.fillStyle = quotaGlow ? C.cyan : C.muted;
+  ctx.font = `700 10.5px ${C.font}`; ctx.textAlign = "center";
+  ctx.fillText("AI Quota | Weekly  >", 233, 61);
+  const mini = [
+    { short: "CDX", val: 84 },
+    { short: "GM-A", val: 62 },
+    { short: "GM-B", val: 16 },
+    { short: "GRK", val: null },
+  ];
+  mini.forEach((it, idx) => {
+    const colX = 102 + idx * 67, colW = 60;
+    const c = quotaColor(it.val);
+    ctx.fillStyle = "#cfe0ea"; ctx.font = `700 9.5px ${C.font}`; ctx.textAlign = "left";
+    ctx.fillText(it.short, colX, 79);
+    ctx.fillStyle = c; ctx.textAlign = "right";
+    ctx.fillText(it.val === null ? "--" : `${it.val}%`, colX + colW, 79);
+    drawQuotaBar466(colX, 90, colW, 8, it.val, c);
+  });
+
+  // Left Battery Card
+  rrect(58, 123, 58, 56, 14, C.bgPanel, C.border, 1.4);
+  rrect(71, 136, 30, 15, 4, null, "#bfd5e2", 1.5);
+  ctx.fillStyle = "#bfd5e2"; ctx.fillRect(102, 140, 3, 7);
+  ctx.fillStyle = C.cyan; ctx.fillRect(74, 139, 23, 9);
+  ctx.fillStyle = "#e6f2f8"; ctx.font = `700 12.5px ${C.font}`; ctx.textAlign = "center";
+  ctx.fillText("96%", 87, 169);
+
+  // Right Companion Badge
+  drawCompactBadge466(t, faceMode);
+
+  // 3 Primary/Secondary Circular Keys
+  const btns = [
+    { x: 233, y: 182, primary: true, idle: "#56b8cc", fill: "#083344", draw: drawMicIcon466 },
+    { x: 142, y: 301, primary: false, idle: "#3d555c", fill: "#0b2f28", draw: drawGptIcon466 },
+    { x: 324, y: 301, primary: false, idle: "#524566", fill: "#271740", draw: drawEnterIcon466 },
+  ];
+  btns.forEach((b, i) => {
+    const act = activeBtn === i;
+    if (b.primary) {
+      ctx.beginPath(); ctx.arc(b.x, b.y, 66, 0, Math.PI * 2);
+      ctx.strokeStyle = act ? C.cyan : "#1e4b57"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(b.x, b.y, 62, 0, Math.PI * 2);
+    ctx.fillStyle = act ? b.fill : "#060c11"; ctx.fill();
+    ctx.strokeStyle = act ? C.cyan : b.idle; ctx.lineWidth = act ? 3.2 : 2; ctx.stroke();
+    b.draw(b.x, b.y);
+  });
+
+  // Bottom Status Pill
+  rrect(128, 384, 210, 30, 15, C.bgPanel, C.border, 1.4);
+  ctx.fillStyle = statusCol; ctx.beginPath(); ctx.arc(144, 399, 4.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.text; ctx.font = `600 13px ${C.font}`; ctx.textAlign = "center";
+  ctx.fillText(statusText, 239, 404);
+
+  // Page dots
+  ctx.fillStyle = C.cyan; ctx.beginPath(); ctx.arc(225, 440, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#304452"; ctx.beginPath(); ctx.arc(241, 440, 3, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawFullFace466(t, opts) {
+  const { mode = "speaking", peak = 0.65, remainingSec = 118, showArc = true, burst = 1 } = opts;
+  drawOrbit466(t, { mode, peak, remainingSec, showArc, burst });
+
+  const warn = showArc && remainingSec <= 15;
+  const ink = mode === "speaking" ? (warn ? C.amber : C.cyan)
+    : mode === "working" ? C.purple
+    : mode === "done" ? C.green
+    : "#e8f6fc";
+
+  const phase = Math.floor((t * 4.2) % 4);
+  const level = mode === "speaking" ? Math.min(6, Math.round(peak * 6)) : 0;
+
+  for (let eye = 0; eye < 2; eye++) {
+    const x = 152 + eye * 162;
+    const y = 172;
+    ctx.fillStyle = ink; ctx.strokeStyle = ink;
+    if (mode === "done") {
+      ctx.lineWidth = 7.5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(x, y + 12, 24, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+    } else if (mode === "working") {
+      const p = phase % 2 === 0 ? 2 : 0;
+      rrect(x - 22 - p, y - 30 - p, 44 + p * 2, 60 + p * 2, 20, ink);
+      const dx = phase === 0 ? -7 : phase === 2 ? 7 : 0;
+      const dy = phase === 1 ? -7 : phase === 3 ? 7 : 0;
+      ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(x + dx, y + dy, 8, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const lift = mode === "speaking" ? level * 2 : 0;
+      rrect(x - 22, y - 34 - lift, 44, 68 + lift, 22, ink);
+    }
+  }
+
+  if (mode === "speaking") {
+    const heights = [10, 24, 38, 54, 68, 80, 92];
+    const h = heights[level];
+    const w = 72 + 8 * level;
+    rrect(233 - w / 2, 272, w, h, h / 2, ink);
+  } else if (mode === "working") {
+    for (let i = 0; i < 3; i++) {
+      const b = (phase + i) % 3 === 0 ? -8 : 0;
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(203 + i * 30, 304 + b, 7.5, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (mode === "done") {
+    ctx.strokeStyle = ink; ctx.lineWidth = 7.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(233, 274, 30, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  }
+
+  const pillLabel = mode === "speaking"
+    ? (warn ? `Mic ${Math.ceil(remainingSec)}s  >` : "Mic on  >")
+    : mode === "working" ? "AI Rewriting..."
+    : "Committed  ✓";
+  rrect(152, 390, 162, 30, 15, C.bgPanel, warn ? C.amber : C.border, 1.4);
+  ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(170, 405, 4.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.text; ctx.font = `600 13px ${C.font}`; ctx.textAlign = "center";
+  ctx.fillText(pillLabel, 240, 410);
+}
+
+function drawMacroPage466(t, activeMacro = -1) {
+  drawOrbit466(t, { mode: "idle", peak: 0.15 });
+  ctx.fillStyle = C.text; ctx.font = `700 17px ${C.font}`; ctx.textAlign = "center";
+  ctx.fillText("Vibe Macro Deck", 233, 66);
+  ctx.fillStyle = C.muted; ctx.font = `600 11.5px ${C.font}`;
+  ctx.fillText("BLE HID Shortcuts", 233, 88);
+
+  const macros = [
+    { x: 152, y: 174, label: "Accept", hint: "Cmd+Enter", color: C.green },
+    { x: 314, y: 174, label: "Palette", hint: "Cmd+Shift+P", color: C.cyan },
+    { x: 152, y: 292, label: "New Chat", hint: "Cmd+N", color: C.purple },
+    { x: 314, y: 292, label: "Comment", hint: "Cmd+/", color: C.amber },
+  ];
+  macros.forEach((m, idx) => {
+    const act = activeMacro === idx;
+    const w = 146, h = 92;
+    rrect(m.x - w / 2, m.y - h / 2, w, h, 18, act ? "#163342" : C.bgPanel, act ? "#ffffff" : m.color, act ? 2.6 : 1.8);
+    ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(m.x - w / 2 + 16, m.y - h / 2 + 16, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.font = `700 16px ${C.font}`; ctx.textAlign = "center";
+    ctx.fillText(m.label, m.x, m.y - 2);
+    ctx.fillStyle = act ? "#e2f5ff" : C.muted; ctx.font = `600 11.5px ${C.mono}`;
+    ctx.fillText(m.hint, m.x, m.y + 22);
+  });
+
+  ctx.fillStyle = C.muted; ctx.font = `600 11.5px ${C.font}`; ctx.textAlign = "center";
+  ctx.fillText("Swipe right to Home  →", 233, 392);
+  ctx.fillStyle = "#304452"; ctx.beginPath(); ctx.arc(225, 440, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.cyan; ctx.beginPath(); ctx.arc(241, 440, 4, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawQuotaPage466(tab = "weekly") {
+  ctx.strokeStyle = "#243542"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(233, 233, 230, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.fillStyle = C.text; ctx.font = `700 18px ${C.font}`; ctx.textAlign = "center";
+  ctx.fillText("AI Usage Left", 233, 56);
+
+  // Weekly / 5 Hours Segmented Toggle
+  rrect(123, 76, 220, 32, 16, C.bgPanel, C.border, 1.3);
+  const pillX = tab === "fiveHour" ? 235 : 127;
+  rrect(pillX, 79, 104, 26, 13, "#163240", C.cyan, 1.4);
+  ctx.font = `700 12px ${C.font}`;
+  ctx.fillStyle = tab === "weekly" ? "#ffffff" : C.muted;
+  ctx.fillText("Weekly", 179, 96);
+  ctx.fillStyle = tab === "fiveHour" ? "#ffffff" : C.muted;
+  ctx.fillText("5 Hours", 287, 96);
+
+  const items = tab === "weekly" ? [
+    { name: "Codex", val: 84 },
+    { name: "Gemini A", val: 62 },
+    { name: "Gemini B", val: 16 },
+    { name: "Grok", val: null },
+  ] : [
+    { name: "Codex", val: 71 },
+    { name: "Gemini A", val: 0 },
+    { name: "Gemini B", val: 9 },
+    { name: "Grok", val: null },
+  ];
+
+  items.forEach((it, idx) => {
+    const y = 124 + idx * 58;
+    const c = quotaColor(it.val);
+    const border = it.val !== null && it.val < 10 ? C.red
+      : it.val !== null && it.val < 20 ? C.amber : C.border;
+    rrect(68, y, 330, 48, 14, C.bgPanel, border, 1.4);
+    ctx.fillStyle = C.text; ctx.font = `700 14px ${C.font}`; ctx.textAlign = "left";
+    ctx.fillText(it.name, 84, y + 21);
+    ctx.fillStyle = c; ctx.font = `700 14.5px ${C.font}`; ctx.textAlign = "right";
+    ctx.fillText(it.val === null ? "--" : `${it.val}%`, 382, y + 21);
+    drawQuotaBar466(84, y + 32, 298, 7.5, it.val, c);
+  });
+
+  rrect(161, 376, 144, 38, 15, C.bgPanel, C.border, 1.4);
+  ctx.fillStyle = C.text; ctx.font = `700 14px ${C.font}`; ctx.textAlign = "center";
+  ctx.fillText("Back", 233, 399);
+}
+
+function drawProofHalo466(t) {
+  drawOrbit466(t, { mode: "proof" });
+  ctx.fillStyle = C.cyan;
+  ctx.font = `800 32px ${C.font}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("VoiceDial", 233, 214);
+  ctx.fillStyle = C.muted;
+  ctx.font = `600 15px ${C.mono}`;
+  ctx.fillText("v2 · ORBIT UI", 233, 250);
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawDialShell(cx, cy, R, renderInner, tapRipple = null) {
+  ctx.save();
+  // Soft drop shadow
+  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+  ctx.shadowBlur = R * 0.32;
+  ctx.shadowOffsetY = R * 0.10;
+
+  // Machined dark titanium bezel
+  const bezelGrad = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  bezelGrad.addColorStop(0, "#384756");
+  bezelGrad.addColorStop(0.45, "#141b24");
+  bezelGrad.addColorStop(1, "#2a3846");
   ctx.beginPath();
   ctx.arc(cx, cy, R, 0, Math.PI * 2);
-  ctx.fillStyle = grad;
+  ctx.fillStyle = bezelGrad;
   ctx.fill();
 
   ctx.shadowColor = "transparent";
 
-  // Side PWR button
-  ctx.fillStyle = "#9ca3af";
-  roundRect(cx + R - 2, cy - R * 0.14, R * 0.06, R * 0.28, 4);
-  ctx.fill();
+  // Subtle metallic rim highlight
+  ctx.strokeStyle = "rgba(186, 230, 253, 0.22)";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
 
-  // AMOLED pure black screen
-  const scrR = R * 0.91;
+  // Side PWR button
+  ctx.fillStyle = "#465868";
+  rrect(cx + R - 2, cy - R * 0.13, R * 0.055, R * 0.26, 4, "#465868", "#6b8296", 1);
+
+  // Pure black AMOLED screen
+  const scrR = R * 0.915;
   ctx.beginPath();
   ctx.arc(cx, cy, scrR, 0, Math.PI * 2);
-  ctx.fillStyle = "#04060a";
+  ctx.fillStyle = "#000000";
   ctx.fill();
 
-  // Clip inside screen
+  // Clip & transform into 466x466 virtual canvas
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, scrR, 0, Math.PI * 2);
   ctx.clip();
 
-  if (mode === "speaking") {
-    // Subtle cyan breathing audio ring
-    const amp = 0.55 + 0.45 * Math.abs(Math.sin(tSec * 11.5) * Math.cos(tSec * 4.3));
-    ctx.strokeStyle = `rgba(56,189,248,${0.25 + 0.45 * amp})`;
-    ctx.lineWidth = scrR * 0.032;
+  const sc = scrR / 233;
+  ctx.translate(cx - scrR, cy - scrR);
+  ctx.scale(sc, sc);
+  renderInner();
+
+  // Optional tap ripple inside virtual 466x466 space
+  if (tapRipple && tapRipple.p > 0 && tapRipple.p < 1) {
+    const p = tapRipple.p;
+    const rad = 14 + easeOutCubic(p) * 52;
     ctx.beginPath();
-    ctx.arc(cx, cy, scrR * 0.94, 0, Math.PI * 2);
+    ctx.arc(tapRipple.x, tapRipple.y, rad, 0, Math.PI * 2);
+    ctx.fillStyle = hexAlpha(tapRipple.color || C.cyan, (1 - p) * 0.28);
+    ctx.fill();
+    ctx.strokeStyle = hexAlpha(tapRipple.color || C.cyan, (1 - p) * 0.9);
+    ctx.lineWidth = 3;
     ctx.stroke();
-
-    // Tilted iconic white pill eyes (matching real ESP32 firmware)
-    ctx.fillStyle = "#f8fafc";
-    for (const dir of [-1, 1]) {
-      ctx.save();
-      ctx.translate(cx + dir * scrR * 0.27, cy - scrR * 0.16);
-      ctx.rotate(0.24);
-      roundRect(-scrR * 0.095, -scrR * 0.23, scrR * 0.19, scrR * 0.46, scrR * 0.095);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Reactive mouth driven by live audio amplitude
-    const mh = scrR * (0.045 + 0.21 * amp);
-    const mw = scrR * (0.24 + 0.08 * amp);
-    ctx.fillStyle = "#f8fafc";
-    roundRect(cx - mw / 2, cy + scrR * 0.30 - mh / 2, mw, mh, mh / 2);
-    ctx.fill();
-
-    // Bottom status pill: Mic on
-    ctx.fillStyle = "rgba(56,189,248,0.18)";
-    roundRect(cx - scrR * 0.24, cy + scrR * 0.65, scrR * 0.48, scrR * 0.14, scrR * 0.07);
-    ctx.fill();
-    ctx.fillStyle = "#38bdf8";
-    ctx.font = `600 ${Math.round(scrR * 0.085)}px -apple-system, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("● Mic on", cx, cy + scrR * 0.72);
-  } else {
-    // Standby / Keys mode: Quota header + 3 large touch keys (Mic, GPT, Enter)
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = `600 ${Math.round(scrR * 0.085)}px -apple-system, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("VoiceDial", cx, cy - scrR * 0.74);
-
-    // Mini quota bar
-    ctx.fillStyle = "#64748b";
-    ctx.font = `500 ${Math.round(scrR * 0.068)}px -apple-system, sans-serif`;
-    ctx.fillText("Codex 94%   ·   Gemini 88%   ·   Grok 92%", cx, cy - scrR * 0.56);
-
-    const drawKey = (kx, ky, kr, active, col, icon) => {
-      ctx.beginPath();
-      ctx.arc(kx, ky, kr, 0, Math.PI * 2);
-      ctx.fillStyle = active ? col : "#121826";
-      ctx.fill();
-      ctx.strokeStyle = active ? "#ffffff" : "#253047";
-      ctx.lineWidth = active ? 2.5 : 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = `700 ${Math.round(kr * 0.48)}px -apple-system, sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(icon, kx, ky + 1);
-    };
-
-    const kr = scrR * 0.255;
-    drawKey(cx, cy - scrR * 0.16, kr, pressState === "mic", "rgba(14,165,233,0.42)", "MIC");
-    drawKey(cx - scrR * 0.34, cy + scrR * 0.30, kr, pressState === "gpt", "rgba(16,185,129,0.42)", "GPT");
-    drawKey(cx + scrR * 0.34, cy + scrR * 0.30, kr, pressState === "enter", "rgba(139,92,246,0.42)", "↵");
-
-    ctx.fillStyle = pressState === "gpt" ? "#34d399" : "#64748b";
-    ctx.font = `600 ${Math.round(scrR * 0.075)}px -apple-system, sans-serif`;
-    ctx.fillText(pressState === "gpt" ? "Right Cmd + Shift" : "BLE Ready", cx, cy + scrR * 0.75);
   }
   ctx.restore();
 
   // Subtle glass specular arc
-  ctx.strokeStyle = "rgba(255,255,255,0.22)";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(255,255,255,0.16)";
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.arc(cx, cy, scrR * 0.985, -Math.PI * 0.78, -Math.PI * 0.22);
   ctx.stroke();
@@ -224,287 +592,50 @@ function drawHardware(cx, cy, R, mode, tSec, pressState) {
   ctx.restore();
 }
 
-function drawFrame(f) {
-  const P = palette();
-  const t = f / 60;
-  ctx.fillStyle = P.bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // =========================================================================
-  // BEAT 1 (0 - 150): "Speak into the dial." -> the "o" opens into the dial
-  // =========================================================================
-  if (f < 150) {
-    const enter = easeOutCubic(map(f, 0, 26));
-    const open = easeInOutCubic(map(f, 68, 128));
-    const fadeText = 1 - easeOutCubic(map(f, 108, 138));
-
-    // Kinetic phrase splits open horizontally as hardware scales out of center
-    const gap = open * 255;
-    ctx.save();
-    ctx.globalAlpha = enter * fadeText;
-    ctx.fillStyle = P.fg;
-    ctx.font = "700 68px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.textBaseline = "middle";
-    const y0 = H / 2 + (1 - enter) * 26;
-
-    ctx.textAlign = "right";
-    ctx.fillText("Speak into", W / 2 - 14 - gap, y0);
-    ctx.textAlign = "left";
-    ctx.fillText("the dial.", W / 2 + 14 + gap, y0);
-    ctx.restore();
-
-    if (open > 0.01) {
-      const r = 18 + springOut(map(f, 70, 135)) * 168;
-      const press = f > 128 ? "mic" : null;
-      drawHardware(W / 2, H / 2, r, "keys", t, press);
-    }
-
-    // Subtle cue caption
-    if (f > 22 && f < 130) {
-      ctx.save();
-      ctx.globalAlpha = easeOutCubic(map(f, 22, 40)) * (1 - map(f, 105, 128));
-      ctx.fillStyle = P.muted;
-      ctx.font = "500 18px -apple-system, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("A pocket ESP32-S3 wireless mic & BLE HID controller for macOS", W / 2, H / 2 + 235);
-      ctx.restore();
-    }
-    return;
-  }
-
-  // =========================================================================
-  // BEAT 2 (150 - 348): Live speaking face + BLE packet stream -> Mac editor
-  // =========================================================================
-  if (f < 348) {
-    const slide = easeInOutCubic(map(f, 150, 192));
-    const dialX = W / 2 - slide * 310;
-    const dialR = 186 - slide * 16;
-
-    // Top kinetic headline
-    ctx.save();
-    ctx.globalAlpha = easeOutCubic(map(f, 165, 195));
-    ctx.fillStyle = P.fg;
-    ctx.font = "700 34px -apple-system, sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("One tap. Encrypted BLE voice straight into Mac.", 72, 78);
-    ctx.fillStyle = P.muted;
-    ctx.font = "500 17px -apple-system, sans-serif";
-    ctx.fillText("16 kHz mono  →  86 B IMA ADPCM frames  →  Core Audio 48 kHz (BlackHole 2ch)", 72, 112);
-    ctx.restore();
-
-    // Flowing 86B BLE packets between dial and editor
-    if (slide > 0.5) {
-      const pktAlpha = map(f, 180, 205);
-      ctx.save();
-      ctx.globalAlpha = pktAlpha;
-      for (let i = 0; i < 4; i++) {
-        const prog = ((t * 1.6 + i * 0.25) % 1);
-        const px = (dialX + dialR + 18) + prog * (545 - (dialX + dialR + 18));
-        const py = H / 2 + Math.sin(prog * Math.PI * 2 + i) * 14;
-        ctx.fillStyle = P.cyan;
-        roundRect(px - 18, py - 9, 36, 18, 9);
-        ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "700 10px -apple-system, monospace";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("86B", px, py + 0.5);
-      }
-      ctx.restore();
-    }
-
-    drawHardware(dialX, H / 2 + 24, dialR, "speaking", t, null);
-
-    // Right Mac Editor card
-    const cardAlpha = easeOutCubic(map(f, 168, 205));
-    const cardX = 560 + (1 - cardAlpha) * 40;
-    ctx.save();
-    ctx.globalAlpha = cardAlpha;
-    roundRect(cardX, 170, 648, 430, 18);
-    ctx.fillStyle = P.card;
-    ctx.fill();
-    ctx.strokeStyle = P.border;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Window traffic lights
-    const dots = ["#ff5f56", "#ffbd2e", "#27c93f"];
-    dots.forEach((c, i) => {
-      ctx.beginPath(); ctx.arc(cardX + 26 + i * 20, 198, 6, 0, Math.PI * 2);
-      ctx.fillStyle = c; ctx.fill();
-    });
-    ctx.fillStyle = P.muted;
-    ctx.font = "600 14px -apple-system, sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("Release_Notes.md  —  macOS Editor", cardX + 94, 203);
-
-    // Live dictation typing
-    const full = "Finalize the BLE audio ring buffer, verify Core Audio latency under 50 ms, and publish the release notes.";
-    const chars = Math.floor(clamp(map(f, 195, 315)) * full.length);
-    const shown = full.slice(0, chars);
-
-    ctx.fillStyle = P.fg;
-    ctx.font = "600 28px -apple-system, sans-serif";
-    wrapText(shown + (f % 30 < 15 ? "|" : ""), cardX + 36, 275, 576, 44);
-
-    // Bottom live status badge
-    roundRect(cardX + 36, 535, 250, 36, 18);
-    ctx.fillStyle = P.pillBg; ctx.fill();
-    ctx.fillStyle = P.cyan;
-    ctx.font = "600 13px -apple-system, sans-serif";
-    ctx.fillText("● Live BLE Audio Stream Active", cardX + 56, 558);
-    ctx.restore();
-    return;
-  }
-
-  // =========================================================================
-  // BEAT 3 (348 - 504): Tap GPT -> Prose rewrites IN PLACE into checkboxes
-  // =========================================================================
-  if (f < 504) {
-    const dialX = W / 2 - 310;
-    const dialR = 170;
-    const sel = easeOutCubic(map(f, 348, 376));
-    const hitGpt = f >= 384 && f < 424;
-    const rewrite = easeInOutCubic(map(f, 405, 455));
-
-    // Headline changes verb IN PLACE
-    ctx.fillStyle = P.fg;
-    ctx.font = "700 34px -apple-system, sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("Tap GPT. Rewrite in place.", 72, 78);
-    ctx.fillStyle = P.emerald;
-    ctx.font = "600 17px -apple-system, sans-serif";
-    ctx.fillText("BLE HID Shortcut: Right Command + Right Shift  →  Structured Markdown", 72, 112);
-
-    drawHardware(dialX, H / 2 + 24, dialR, "keys", t, hitGpt ? "gpt" : (f > 468 ? "enter" : null));
-
-    const cardX = 560;
-    roundRect(cardX, 170, 648, 430, 18);
-    ctx.fillStyle = P.card; ctx.fill();
-    ctx.strokeStyle = hitGpt ? P.emerald : P.border;
-    ctx.lineWidth = hitGpt ? 2.5 : 1.5;
-    ctx.stroke();
-
-    const dots = ["#ff5f56", "#ffbd2e", "#27c93f"];
-    dots.forEach((c, i) => {
-      ctx.beginPath(); ctx.arc(cardX + 26 + i * 20, 198, 6, 0, Math.PI * 2);
-      ctx.fillStyle = c; ctx.fill();
-    });
-    ctx.fillStyle = P.muted;
-    ctx.font = "600 14px -apple-system, sans-serif";
-    ctx.fillText("Release_Notes.md  —  macOS Editor", cardX + 94, 203);
-
-    if (rewrite < 0.5) {
-      // Selected prose fading out as GPT triggers
-      ctx.save();
-      ctx.globalAlpha = 1 - rewrite * 2;
-      ctx.fillStyle = P.sel;
-      roundRect(cardX + 28, 244, 592 * sel, 146, 10);
-      ctx.fill();
-      ctx.fillStyle = P.fg;
-      ctx.font = "600 28px -apple-system, sans-serif";
-      wrapText("Finalize the BLE audio ring buffer, verify Core Audio latency under 50 ms, and publish the release notes.", cardX + 36, 275, 576, 44);
-      ctx.restore();
-    } else {
-      // Structured checkboxes spring in with Cinetic stagger
-      const items = [
-        "Finalize BLE audio ring buffer",
-        "Verify Core Audio latency (< 50 ms)",
-        "Publish release notes"
-      ];
-      items.forEach((txt, i) => {
-        const st = springOut(map(f, 430 + i * 9, 466 + i * 9));
-        const y = 262 + i * 74 + (1 - st) * 24;
-        ctx.save();
-        ctx.globalAlpha = clamp(st);
-        roundRect(cardX + 34, y - 24, 580, 56, 12);
-        ctx.fillStyle = P.pillBg; ctx.fill();
-        // Checkmark box
-        roundRect(cardX + 52, y - 10, 26, 26, 6);
-        ctx.fillStyle = P.emerald; ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "700 16px -apple-system, sans-serif";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText("✓", cardX + 65, y + 3);
-        ctx.textAlign = "left";
-        ctx.fillStyle = P.fg;
-        ctx.font = "600 22px -apple-system, sans-serif";
-        ctx.fillText(txt, cardX + 94, y + 4);
-        ctx.restore();
-      });
-    }
-    return;
-  }
-
-  // =========================================================================
-  // BEAT 4 (504 - 624): Measured Engineering Proof (Staggered Big Numbers)
-  // =========================================================================
-  if (f < 624) {
-    const enter = easeOutCubic(map(f, 504, 534));
-    ctx.save();
-    ctx.globalAlpha = enter;
-    ctx.fillStyle = P.muted;
-    ctx.font = "600 18px -apple-system, sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("MEASURED HARDWARE & DSP FOOTPRINT", 88, 124);
-    ctx.fillStyle = P.fg;
-    ctx.font = "700 44px -apple-system, sans-serif";
-    ctx.fillText("Built end-to-end. Verified in C11 CI.", 88, 178);
-    ctx.restore();
-
-    const stats = [
-      { val: "34.3 dB", lbl: "IMA ADPCM Sine-Wave SNR", sub: "16 kHz → 48 kHz 3× linear upsampling", col: P.cyan },
-      { val: "86 B", lbl: "Encrypted BLE GATT Frame", sub: "Lock-free SPSC ring · 0 drops", col: P.emerald },
-      { val: "46.5 KiB", lbl: "ESP32-S3 Static RAM", sub: "1.16 MiB Flash · 6/6 C11 tests pass", col: P.fg }
-    ];
-
-    stats.forEach((st, i) => {
-      const p = springOut(map(f, 520 + i * 14, 565 + i * 14));
-      const x = 88 + i * 380;
-      const y = 260 + (1 - p) * 42;
-      ctx.save();
-      ctx.globalAlpha = clamp(p);
-      roundRect(x, y, 350, 290, 20);
-      ctx.fillStyle = P.card; ctx.fill();
-      ctx.strokeStyle = P.border; ctx.lineWidth = 1.5; ctx.stroke();
-
-      ctx.fillStyle = st.col;
-      ctx.font = "800 58px -apple-system, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText(st.val, x + 30, y + 112);
-
-      ctx.fillStyle = P.fg;
-      ctx.font = "700 20px -apple-system, sans-serif";
-      ctx.fillText(st.lbl, x + 30, y + 178);
-
-      ctx.fillStyle = P.muted;
-      ctx.font = "500 15px -apple-system, sans-serif";
-      ctx.fillText(st.sub, x + 30, y + 214);
-      ctx.restore();
-    });
-    return;
-  }
-
-  // =========================================================================
-  // BEAT 5 (624 - 720): Clean Final Product Mark
-  // =========================================================================
-  const p = springOut(map(f, 624, 672));
-  drawHardware(W / 2, H / 2 - 78, 128 * clamp(p, 0.2, 1.05), "speaking", t, null);
-
+function drawMacWindow(x, y, w, h, badgeText, badgeCol, borderCol = C.border) {
   ctx.save();
-  ctx.globalAlpha = easeOutCubic(map(f, 640, 672));
-  ctx.fillStyle = P.fg;
-  ctx.font = "800 64px -apple-system, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("VoiceDial", W / 2, H / 2 + 128);
+  ctx.shadowColor = "rgba(0,0,0,0.55)";
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 14;
+  rrect(x, y, w, h, 18, "#0a111a", borderCol, 1.8);
+  ctx.shadowColor = "transparent";
 
-  ctx.fillStyle = P.muted;
-  ctx.font = "500 21px -apple-system, sans-serif";
-  ctx.fillText("ESP32-S3-Touch-AMOLED  ·  BLE HID + GATT  ·  Native macOS Swift", W / 2, H / 2 + 176);
+  // Top title bar
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, 46, [18, 18, 0, 0]);
+  ctx.fillStyle = "#101a26";
+  ctx.fill();
+  ctx.restore();
 
-  ctx.fillStyle = P.cyan;
-  ctx.font = "600 17px -apple-system, monospace";
-  ctx.fillText("github.com/yuheng-66/esp32-voice-dial", W / 2, H / 2 + 218);
+  ctx.strokeStyle = "#1c2c3c";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x, y + 46);
+  ctx.lineTo(x + w, y + 46);
+  ctx.stroke();
+
+  // Traffic lights
+  ["#ff5f56", "#ffbd2e", "#27c93f"].forEach((col, i) => {
+    ctx.beginPath();
+    ctx.arc(x + 24 + i * 19, y + 23, 5.8, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+  });
+
+  ctx.fillStyle = "#9ab2c4";
+  ctx.font = `600 13.5px ${C.font}`;
+  ctx.textAlign = "left";
+  ctx.fillText("Release_Notes.md  —  macOS Editor", x + 84, y + 28);
+
+  if (badgeText) {
+    ctx.font = `700 12px ${C.font}`;
+    const bw = ctx.measureText(badgeText).width + 26;
+    rrect(x + w - bw - 14, y + 10, bw, 26, 13, hexAlpha(badgeCol, 0.16), hexAlpha(badgeCol, 0.65), 1.2);
+    ctx.fillStyle = badgeCol;
+    ctx.textAlign = "center";
+    ctx.fillText(badgeText, x + w - bw / 2 - 14, y + 27);
+  }
   ctx.restore();
 }
 
@@ -524,47 +655,578 @@ function wrapText(text, x, y, maxW, lineH) {
   ctx.fillText(line.trim(), x, cy);
 }
 
+function drawHeadline(title, sub, alpha = 1, accent = C.cyan) {
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  ctx.textAlign = "left";
+  ctx.fillStyle = C.text;
+  ctx.font = `800 38px ${C.font}`;
+  ctx.fillText(title, 64, 78);
+  if (sub) {
+    ctx.fillStyle = accent;
+    ctx.font = `600 16.5px ${C.mono}`;
+    ctx.fillText(sub, 64, 112);
+  }
+  ctx.restore();
+}
+
+// =========================================================================
+// Master Timeline Renderer: t in [0.0, 30.0] seconds
+// =========================================================================
+function drawAtTime(t) {
+  t = clamp(t, 0, DURATION);
+
+  // -----------------------------------------------------------------------
+  // 1. 0.0–3.0s | Hook: Tap once. Speak anywhere.
+  // -----------------------------------------------------------------------
+  if (t < 3.0) {
+    const enter = springOut(map(t, 0.0, 0.65));
+    const tapP = map(t, 0.85, 1.38);
+    const isSpeaking = t >= 1.18;
+    const burst = isSpeaking ? easeOutCubic(map(t, 1.18, 1.65)) : 0;
+    const peak = 0.5 + 0.45 * Math.abs(Math.sin(t * 10.5) * Math.cos(t * 4.2));
+
+    drawBackground(t, C.cyan, W * 0.5, H * 0.48, isSpeaking ? 0.22 : 0.12);
+
+    const R = 188 * clamp(0.84 + 0.16 * enter, 0.2, 1.03);
+    drawDialShell(
+      W / 2,
+      328,
+      R,
+      () => {
+        if (!isSpeaking) {
+          drawHome466(t, { activeBtn: t > 0.88 ? 0 : -1 });
+        } else {
+          drawFullFace466(t, { mode: "speaking", peak, remainingSec: 120 - (t - 1.18), showArc: true, burst });
+        }
+      },
+      tapP > 0 && tapP < 1 ? { x: 233, y: 182, p: tapP, color: C.cyan } : null
+    );
+
+    // Kinetic centered copy below dial
+    const textA = easeOutCubic(map(t, 0.15, 0.6));
+    ctx.save();
+    ctx.globalAlpha = textA;
+    ctx.textAlign = "center";
+    ctx.fillStyle = C.text;
+    ctx.font = `800 50px ${C.font}`;
+    ctx.fillText("Tap once. Speak anywhere.", W / 2, 594 + (1 - textA) * 18);
+
+    ctx.fillStyle = C.muted;
+    ctx.font = `500 18px ${C.mono}`;
+    ctx.fillText("VoiceDial v2  ·  ESP32-S3 AMOLED  ·  BLE HID + 16 kHz Audio", W / 2, 636);
+    ctx.restore();
+    return;
+  }
+
+  // -----------------------------------------------------------------------
+  // 2. 3.0–10.5s | Live BLE Stream + Last 15s Amber Countdown Arc
+  // -----------------------------------------------------------------------
+  if (t < 10.5) {
+    const slide = easeInOutCubic(map(t, 3.0, 3.75));
+    const warn = t >= 8.2;
+    const accent = warn ? C.amber : C.cyan;
+    const remSec = warn ? lerp(15.0, 10.8, map(t, 8.2, 10.5)) : lerp(118, 92, map(t, 3.0, 8.2));
+    const peak = 0.45 + 0.5 * Math.abs(Math.sin(t * 9.2) * Math.cos(t * 3.7));
+
+    drawBackground(t, accent, lerp(W * 0.5, 290, slide), 400, warn ? 0.22 : 0.16);
+    drawHeadline(
+      "16 kHz BLE audio → macOS.",
+      warn ? "Last 15s countdown warning  ·  Auto-cutoff safeguard" : "86 B packets  ·  34.3 dB SNR",
+      easeOutCubic(map(t, 3.15, 3.65)),
+      accent
+    );
+
+    const dialX = lerp(W / 2, 266, slide);
+    const dialY = lerp(328, 412, slide);
+    const dialR = lerp(188, 174, slide);
+
+    // Particle trajectory between dial and Mac editor
+    if (slide > 0.35) {
+      const pAlpha = map(t, 3.45, 3.95);
+      ctx.save();
+      ctx.globalAlpha = pAlpha;
+      const x0 = dialX + dialR + 14;
+      const x1 = 568;
+      // Dashed guide line
+      ctx.strokeStyle = hexAlpha(accent, 0.28);
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(x0, 412);
+      ctx.lineTo(x1, 412);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Animated BLE packet particles
+      for (let i = 0; i < 4; i++) {
+        const prog = (t * 1.35 + i * 0.25) % 1;
+        const px = lerp(x0 + 8, x1 - 8, prog);
+        const py = 412 + Math.sin(prog * Math.PI * 2 + i) * 10;
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = accent;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(px, py, 11, 0, Math.PI * 2);
+        ctx.fillStyle = hexAlpha(accent, 0.22);
+        ctx.fill();
+      }
+
+      // Stream annotation pill
+      rrect(448, 344, 114, 42, 10, "#0b141e", hexAlpha(accent, 0.55), 1.3);
+      ctx.fillStyle = accent;
+      ctx.font = `700 11px ${C.mono}`;
+      ctx.textAlign = "center";
+      ctx.fillText("86 B ADPCM", 505, 362);
+      ctx.fillStyle = C.muted;
+      ctx.font = `600 10px ${C.mono}`;
+      ctx.fillText("Encrypted BLE", 505, 378);
+      ctx.restore();
+    }
+
+    drawDialShell(dialX, dialY, dialR, () => {
+      drawFullFace466(t, { mode: "speaking", peak, remainingSec: remSec, showArc: true });
+    });
+
+    // Dark macOS Editor on right
+    const cardA = easeOutCubic(map(t, 3.3, 3.85));
+    const cardX = 576 + (1 - cardA) * 36;
+    ctx.save();
+    ctx.globalAlpha = cardA;
+    drawMacWindow(
+      cardX, 174, 640, 466,
+      warn ? `Last ${Math.ceil(remSec)}s · Amber Alert` : "● Live BLE Audio Stream",
+      accent,
+      warn ? hexAlpha(C.amber, 0.65) : C.border
+    );
+
+    ctx.fillStyle = "#6f8699";
+    ctx.font = `700 12px ${C.mono}`;
+    ctx.textAlign = "left";
+    ctx.fillText("DICTATION INPUT · BLACKHOLE 2CH (48 kHz STEREO)", cardX + 30, 254);
+
+    const sentence = "Finalize the lock-free BLE audio ring buffer, verify Core Audio latency under 50 ms, and publish VoiceDial v2 release notes.";
+    const words = sentence.split(" ");
+    const wordCount = Math.floor(clamp(map(t, 3.9, 8.6)) * words.length);
+    const shown = words.slice(0, wordCount).join(" ");
+    const cursor = Math.floor(t * 2.5) % 2 === 0 ? "▍" : "";
+
+    ctx.fillStyle = C.text;
+    ctx.font = `600 27px ${C.font}`;
+    wrapText(shown + (shown ? " " : "") + cursor, cardX + 30, 304, 580, 42);
+
+    // Mini waveform telemetry strip inside editor footer
+    rrect(cardX + 30, 562, 580, 52, 12, "#0d1722", "#1c2d3d", 1.2);
+    ctx.fillStyle = accent;
+    ctx.font = `700 12px ${C.mono}`;
+    ctx.fillText(warn ? "AMBER ARC ACTIVE (< 15s)" : "IMA ADPCM STREAMING", cardX + 48, 593);
+    for (let i = 0; i < 24; i++) {
+      const h = 6 + Math.abs(Math.sin(t * 11 + i * 0.55)) * 22 * (0.45 + 0.55 * peak);
+      ctx.fillStyle = hexAlpha(accent, 0.45 + 0.55 * (i / 24));
+      ctx.fillRect(cardX + 308 + i * 11.5, 588 - h / 2, 6, h);
+    }
+    ctx.restore();
+    return;
+  }
+
+  // -----------------------------------------------------------------------
+  // 3. 10.5–16.0s | In-Place AI Rewrite (GPT -> Purple Orbit -> Enter -> Green Smile)
+  // -----------------------------------------------------------------------
+  if (t < 16.0) {
+    const selP = easeOutCubic(map(t, 10.5, 11.2));
+    const tapGpt = map(t, 11.2, 11.75);
+    const isWorking = t >= 11.5 && t < 14.15;
+    const rewriteP = easeInOutCubic(map(t, 12.2, 13.4));
+    const tapEnter = map(t, 14.0, 14.55);
+    const isDone = t >= 14.35;
+
+    const accent = isDone ? C.green : (isWorking ? C.purple : C.cyan);
+    drawBackground(t, accent, 266, 412, 0.20);
+    drawHeadline(
+      "One tap to structure.",
+      isDone ? "Enter (0x28)  →  Committed cleanly" : "GPT key (Right Cmd + Shift)  →  In-place Markdown checkboxes",
+      1,
+      accent
+    );
+
+    let ripple = null;
+    if (tapGpt > 0 && tapGpt < 1) ripple = { x: 142, y: 301, p: tapGpt, color: C.purple };
+    else if (tapEnter > 0 && tapEnter < 1) ripple = { x: 324, y: 301, p: tapEnter, color: C.green };
+
+    drawDialShell(266, 412, 174, () => {
+      if (t >= 11.75 && t < 13.9) {
+        drawFullFace466(t, { mode: "working", showArc: false });
+      } else if (isDone) {
+        drawFullFace466(t, { mode: "done", showArc: false });
+      } else {
+        drawHome466(t, {
+          activeBtn: (t >= 11.2 && t < 11.75) ? 1 : (t >= 13.95 && t < 14.4) ? 2 : -1,
+          faceMode: t >= 13.9 ? "working" : "idle",
+          statusText: t >= 13.9 ? "Tap Enter to commit" : "Right Cmd + Shift",
+          statusCol: accent,
+        });
+      }
+    }, ripple);
+
+    // Mac Editor window
+    const badge = isDone ? "✓ Committed" : (isWorking ? "✦ AI Rewriting..." : "Selected · Ready for GPT");
+    drawMacWindow(576, 174, 640, 466, badge, accent, hexAlpha(accent, 0.65));
+
+    if (rewriteP < 0.5) {
+      ctx.save();
+      ctx.globalAlpha = 1 - rewriteP * 2;
+      ctx.fillStyle = hexAlpha(C.cyan, 0.16);
+      rrect(600, 266, 590 * selP, 160, 12, hexAlpha(C.cyan, 0.16), hexAlpha(C.cyan, 0.35), 1.2);
+      ctx.fillStyle = C.text;
+      ctx.font = `600 26px ${C.font}`;
+      ctx.textAlign = "left";
+      wrapText("Finalize the lock-free BLE audio ring buffer, verify Core Audio latency under 50 ms, and publish VoiceDial v2 release notes.", 612, 308, 566, 42);
+      ctx.restore();
+    } else {
+      const items = [
+        "Finalize lock-free BLE audio ring buffer",
+        "Verify Core Audio latency (< 50 ms)",
+        "Publish VoiceDial v2 release notes",
+      ];
+      items.forEach((txt, i) => {
+        const st = springOut(map(t, 12.75 + i * 0.22, 13.45 + i * 0.22));
+        const y = 272 + i * 86 + (1 - st) * 26;
+        ctx.save();
+        ctx.globalAlpha = clamp(st);
+        rrect(606, y, 580, 68, 14, "#101b27", isDone ? hexAlpha(C.green, 0.7) : "#24384a", 1.5);
+        rrect(624, y + 20, 28, 28, 7, isDone ? C.green : C.purple);
+        ctx.fillStyle = "#041017";
+        ctx.font = `800 17px ${C.font}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("✓", 638, y + 35);
+        ctx.textAlign = "left";
+        ctx.fillStyle = C.text;
+        ctx.font = `600 21px ${C.font}`;
+        ctx.fillText(txt, 668, y + 35);
+        ctx.restore();
+      });
+      ctx.textBaseline = "alphabetic";
+    }
+
+    // Bottom shortcut callout inside editor
+    rrect(606, 562, 580, 52, 12, "#0d1722", "#1c2d3d", 1.2);
+    ctx.fillStyle = accent;
+    ctx.font = `700 13px ${C.mono}`;
+    ctx.textAlign = "left";
+    ctx.fillText(isDone ? "BLE HID: Enter  →  Green Completion Smile" : "BLE HID: Right Cmd + Right Shift  →  AI Working Orbit", 626, 593);
+    return;
+  }
+
+  // -----------------------------------------------------------------------
+  // 4. 16.0–21.5s | Swipe Macro Deck (Right->Left Swipe -> Palette & Accept)
+  // -----------------------------------------------------------------------
+  if (t < 21.5) {
+    const swipeP = easeInOutCubic(map(t, 16.25, 17.25));
+    const tapPal = map(t, 17.65, 18.2);
+    const showPalette = t >= 17.9 && t < 20.0;
+    const tapAcc = map(t, 19.65, 20.2);
+    const accepted = t >= 19.95;
+
+    const accent = accepted ? C.green : C.cyan;
+    drawBackground(t, accent, 266, 412, 0.18);
+    drawHeadline(
+      "Swipe for Vibe Macro Deck.",
+      "4 safe BLE HID shortcuts  ·  Palette (Cmd+Shift+P)  ·  Accept (Cmd+Enter)",
+      1,
+      accent
+    );
+
+    let ripple = null;
+    if (tapPal > 0 && tapPal < 1) ripple = { x: 314, y: 174, p: tapPal, color: C.cyan };
+    else if (tapAcc > 0 && tapAcc < 1) ripple = { x: 152, y: 174, p: tapAcc, color: C.green };
+
+    drawDialShell(266, 412, 174, () => {
+      if (swipeP < 0.999) {
+        const dx = -swipeP * 466;
+        ctx.save(); ctx.translate(dx, 0); drawHome466(t, {}); ctx.restore();
+        ctx.save(); ctx.translate(dx + 466, 0); drawMacroPage466(t, -1); ctx.restore();
+        // Visible swipe gesture trail
+        if (t >= 16.15 && t <= 17.3) {
+          const gp = map(t, 16.15, 17.3);
+          const gx = lerp(375, 95, easeInOutCubic(gp));
+          const gy = 248;
+          ctx.strokeStyle = hexAlpha(C.cyan, 0.6 * (1 - gp * 0.5));
+          ctx.lineWidth = 6;
+          ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(gx + 54, gy); ctx.lineTo(gx, gy); ctx.stroke();
+          ctx.beginPath(); ctx.arc(gx, gy, 16, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(103, 232, 249, 0.35)"; ctx.fill();
+          ctx.strokeStyle = C.cyan; ctx.lineWidth = 2.5; ctx.stroke();
+        }
+      } else {
+        const activeMacro = (t >= 17.65 && t < 18.6) ? 1 : (t >= 19.65 && t < 20.6) ? 0 : -1;
+        drawMacroPage466(t, activeMacro);
+      }
+    }, ripple);
+
+    // Right Mac Editor showing Palette -> Accept response
+    drawMacWindow(576, 174, 640, 466, accepted ? "✓ Macro Accepted" : (showPalette ? "⌘⇧P Command Palette" : "BLE HID Connected"), accent, hexAlpha(accent, 0.55));
+
+    // Underlying checklist lines
+    const items = [
+      "Finalize lock-free BLE audio ring buffer",
+      "Verify Core Audio latency (< 50 ms)",
+      "Publish VoiceDial v2 release notes",
+    ];
+    ctx.save();
+    ctx.globalAlpha = showPalette ? 0.35 : 0.85;
+    items.forEach((txt, i) => {
+      const y = 316 + i * 74;
+      rrect(606, y, 580, 56, 12, "#101b27", "#1f3242", 1.2);
+      ctx.fillStyle = C.green; ctx.font = `700 16px ${C.font}`; ctx.textAlign = "left";
+      ctx.fillText("✓", 626, y + 34);
+      ctx.fillStyle = C.text; ctx.font = `600 19px ${C.font}`;
+      ctx.fillText(txt, 656, y + 34);
+    });
+    ctx.restore();
+
+    // Command Palette overlay
+    if (showPalette) {
+      const pIn = springOut(map(t, 17.9, 18.35));
+      const py = 242 + (1 - pIn) * -18;
+      ctx.save();
+      ctx.globalAlpha = clamp(pIn);
+      rrect(624, py, 544, 152, 14, "#0d1826", C.cyan, 2);
+      ctx.fillStyle = C.cyan; ctx.font = `700 13px ${C.mono}`; ctx.textAlign = "left";
+      ctx.fillText(">  VoiceDial: Run CI & Format Workspace", 648, py + 38);
+      ctx.strokeStyle = "#1f3447"; ctx.beginPath(); ctx.moveTo(644, py + 54); ctx.lineTo(1148, py + 54); ctx.stroke();
+      rrect(640, py + 66, 512, 34, 8, "rgba(103,232,249,0.16)", hexAlpha(C.cyan, 0.5), 1);
+      ctx.fillStyle = "#ffffff"; ctx.font = `600 14.5px ${C.font}`;
+      ctx.fillText("Run Offline C11 Tests & Commit Release", 654, py + 88);
+      ctx.fillStyle = C.muted; ctx.font = `500 13.5px ${C.font}`;
+      ctx.fillText("Build ESP32-S3 Firmware (touch-ble-keyboard-ble-mic)", 654, py + 126);
+      ctx.restore();
+    }
+
+    // Green Accept confirmation toast
+    if (accepted) {
+      const aIn = springOut(map(t, 19.95, 20.4));
+      ctx.save();
+      ctx.globalAlpha = clamp(aIn);
+      rrect(624, 240, 544, 56, 12, "#0c261d", C.green, 1.8);
+      ctx.fillStyle = C.green; ctx.font = `700 16px ${C.font}`; ctx.textAlign = "left";
+      ctx.fillText("✓  Accept (Cmd+Enter) sent via BLE HID  ·  Action executed", 648, 274);
+      ctx.restore();
+    }
+    return;
+  }
+
+  // -----------------------------------------------------------------------
+  // 5. 21.5–25.5s | AI Quota HUD (Top Bar Tap -> Weekly <-> 5 Hours Toggle)
+  // -----------------------------------------------------------------------
+  if (t < 25.5) {
+    const tapBar = map(t, 21.55, 22.05);
+    const inQuota = t >= 21.95;
+    const tap5h = map(t, 23.45, 23.95);
+    const is5h = t >= 23.75;
+
+    const accent = is5h ? C.amber : C.cyan;
+    drawBackground(t, accent, 370, 412, 0.18);
+    drawHeadline(
+      "Live AI quota at a glance.",
+      "Weekly ↔ 5 Hours toggle  ·  Low-quota alerts  ·  0% vs -- telemetry distinction",
+      1,
+      accent
+    );
+
+    let ripple = null;
+    if (tapBar > 0 && tapBar < 1) ripple = { x: 233, y: 78, p: tapBar, color: C.cyan };
+    else if (tap5h > 0 && tap5h < 1) ripple = { x: 287, y: 92, p: tap5h, color: C.amber };
+
+    drawDialShell(366, 414, 196, () => {
+      if (!inQuota) {
+        drawHome466(t, { quotaGlow: true });
+      } else {
+        drawQuotaPage466(is5h ? "fiveHour" : "weekly");
+      }
+    }, ripple);
+
+    // Right minimalist callout cards explaining HUD states (anonymous demo values)
+    const cards = [
+      {
+        title: "Window Toggle",
+        desc: is5h ? "Active: 5 Hours rolling window" : "Active: Weekly aggregate window",
+        col: C.cyan,
+        active: true,
+      },
+      {
+        title: "Threshold Alerts",
+        desc: "< 20% Amber warning  ·  < 10% Red critical",
+        col: C.amber,
+        active: true,
+      },
+      {
+        title: "Honest Telemetry",
+        desc: "0% red outline (exhausted)  vs  -- dashed (offline)",
+        col: C.red,
+        active: is5h,
+      },
+    ];
+    cards.forEach((c, i) => {
+      const p = springOut(map(t, 21.8 + i * 0.2, 22.4 + i * 0.2));
+      const cx = 636;
+      const cy = 236 + i * 124 + (1 - p) * 20;
+      ctx.save();
+      ctx.globalAlpha = clamp(p);
+      rrect(cx, cy, 560, 102, 16, C.bgCard, c.active ? hexAlpha(c.col, 0.7) : C.border, 1.6);
+      ctx.fillStyle = c.col;
+      ctx.beginPath(); ctx.arc(cx + 28, cy + 38, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.text; ctx.font = `700 20px ${C.font}`; ctx.textAlign = "left";
+      ctx.fillText(c.title, cx + 46, cy + 44);
+      ctx.fillStyle = C.muted; ctx.font = `500 15.5px ${C.font}`;
+      ctx.fillText(c.desc, cx + 46, cy + 76);
+      ctx.restore();
+    });
+
+    ctx.fillStyle = "#5c7486";
+    ctx.font = `500 13px ${C.mono}`;
+    ctx.textAlign = "left";
+    ctx.fillText("* Anonymous demo values shown. All telemetry providers are optional.", 636, 624);
+    return;
+  }
+
+  // -----------------------------------------------------------------------
+  // 6. 25.5–28.5s | Engineering Proof (Centered Halo + 4 Verified Metrics)
+  // -----------------------------------------------------------------------
+  if (t < 28.5) {
+    const pHalo = springOut(map(t, 25.5, 26.1));
+    drawBackground(t, C.cyan, W / 2, 412, 0.22);
+    drawHeadline("Built end-to-end. Verified in CI.", "Measured DSP, BLE wire protocol & embedded footprint", easeOutCubic(map(t, 25.5, 25.95)), C.cyan);
+
+    drawDialShell(W / 2, 416, 134 * clamp(0.75 + 0.25 * pHalo, 0.2, 1.04), () => {
+      drawProofHalo466(t);
+    });
+
+    const specs = [
+      { x: 76,  y: 204, val: "34.3 dB SNR",     sub: "440 Hz IMA ADPCM round-trip",    col: C.cyan },
+      { x: 864, y: 204, val: "86 B GATT Frame", sub: "16 kHz · 10 ms · Encrypted BLE", col: C.green },
+      { x: 76,  y: 468, val: "46.5 KiB RAM",    sub: "1.16 MiB Flash · ≥15 FPS redraw", col: C.amber },
+      { x: 864, y: 468, val: "6/6 CI Tests",    sub: "C11 -Werror + Virtual-Clock Sim", col: C.purple },
+    ];
+
+    specs.forEach((sp, i) => {
+      const p = springOut(map(t, 25.65 + i * 0.16, 26.25 + i * 0.16));
+      const y = sp.y + (1 - p) * 24;
+      ctx.save();
+      ctx.globalAlpha = clamp(p);
+      rrect(sp.x, y, 340, 142, 18, C.bgCard, hexAlpha(sp.col, 0.65), 1.8);
+      ctx.fillStyle = sp.col;
+      ctx.font = `800 34px ${C.font}`;
+      ctx.textAlign = "left";
+      ctx.fillText(sp.val, sp.x + 26, y + 66);
+      ctx.fillStyle = C.muted;
+      ctx.font = `500 15.5px ${C.mono}`;
+      ctx.fillText(sp.sub, sp.x + 26, y + 106);
+      ctx.restore();
+    });
+    return;
+  }
+
+  // -----------------------------------------------------------------------
+  // 7. 28.5–30.0s | Clean Closing Mark (Held static 1.25s+ for crisp finish)
+  // -----------------------------------------------------------------------
+  const pEnd = easeOutCubic(map(t, 28.5, 28.75));
+  drawBackground(t, C.cyan, W / 2, H / 2 - 20, 0.18 * pEnd);
+
+  ctx.save();
+  ctx.globalAlpha = pEnd;
+
+  // Minimal static 48-tick ring emblem above title
+  const ex = W / 2, ey = 248, er = 62;
+  for (let i = 0; i < 48; i++) {
+    const major = i % 4 === 0;
+    const a = (i / 48) * Math.PI * 2 - Math.PI / 2;
+    ctx.strokeStyle = major ? C.cyanMajor : C.cyan;
+    ctx.lineWidth = major ? 2.6 : 1.7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(ex + Math.cos(a) * er, ey + Math.sin(a) * er);
+    ctx.lineTo(ex + Math.cos(a) * (er + (major ? 11 : 6)), ey + Math.sin(a) * (er + (major ? 11 : 6)));
+    ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(ex, ey, 14, 0, Math.PI * 2);
+  ctx.fillStyle = C.cyan; ctx.fill();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = C.text;
+  ctx.font = `800 72px ${C.font}`;
+  ctx.fillText("VoiceDial v2", W / 2, 412);
+
+  ctx.fillStyle = C.cyan;
+  ctx.font = `600 24px ${C.mono}`;
+  ctx.fillText("yuheng-66.github.io/esp32-voice-dial", W / 2, 468);
+
+  ctx.fillStyle = C.muted;
+  ctx.font = `500 17px ${C.font}`;
+  ctx.fillText("ESP32-S3-Touch-AMOLED-1.75C  ·  Encrypted BLE Audio  ·  macOS Core Audio", W / 2, 514);
+  ctx.restore();
+}
+
+// =========================================================================
+// Deterministic Frame Renderer API + 60fps Interactive Loop
+// =========================================================================
+let curTime = 0;
+let playing = true;
+let lastTs = 0;
+let rafId = null;
+
 const scrub = document.getElementById("scrub");
 const timeLbl = document.getElementById("timeLbl");
 const btnPlay = document.getElementById("btnPlay");
 
 function syncUI() {
-  scrub.value = Math.floor(frame);
-  timeLbl.textContent = `${(frame / 60).toFixed(2)}s / 12.0s`;
+  scrub.value = Math.round(curTime * 60);
+  timeLbl.textContent = `${curTime.toFixed(2)}s / 30.0s`;
   btnPlay.textContent = playing ? "Pause" : "Play";
 }
 
+// Deterministic frame API for headless capture: renderFrame(0..899) @ 30fps
+window.renderFrame = function renderFrame(frameIndex, fps = 30) {
+  playing = false;
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  curTime = clamp(frameIndex / fps, 0, DURATION);
+  drawAtTime(curTime);
+  syncUI();
+  return curTime;
+};
+window.TOTAL_FRAMES_30FPS = 900;
+window.DURATION_SEC = DURATION;
+
 function loop(ts) {
   if (!lastTs) lastTs = ts;
-  const dt = Math.min(50, ts - lastTs);
+  const dt = Math.min(50, ts - lastTs) / 1000;
   lastTs = ts;
   if (playing) {
-    frame = (frame + dt * 0.06) % TOTAL;
+    curTime = (curTime + dt) % DURATION;
   }
-  drawFrame(frame);
+  drawAtTime(curTime);
   syncUI();
-  requestAnimationFrame(loop);
+  rafId = requestAnimationFrame(loop);
 }
 
 btnPlay.onclick = () => { playing = !playing; syncUI(); };
-document.getElementById("btnReplay").onclick = () => { frame = 0; playing = true; syncUI(); };
-scrub.oninput = e => { playing = false; frame = Number(e.target.value); drawFrame(frame); syncUI(); };
-document.querySelectorAll(".beat").forEach(b => {
-  b.onclick = () => { frame = Number(b.dataset.f); playing = true; syncUI(); };
+document.getElementById("btnReplay").onclick = () => { curTime = 0; playing = true; syncUI(); };
+scrub.oninput = (e) => { playing = false; curTime = Number(e.target.value) / 60; drawAtTime(curTime); syncUI(); };
+document.querySelectorAll(".beat").forEach((b) => {
+  b.onclick = () => { curTime = Number(b.dataset.s); playing = true; syncUI(); };
 });
-document.getElementById("btnTheme").onclick = e => {
-  dark = !dark;
-  e.target.textContent = dark ? "Light Mode" : "Dark Mode";
-  drawFrame(frame);
-};
-window.addEventListener("keydown", e => {
+window.addEventListener("keydown", (e) => {
   if (e.code === "Space") { e.preventDefault(); playing = !playing; }
-  if (e.code === "ArrowRight") { playing = false; frame = (frame + (e.shiftKey ? 6 : 1)) % TOTAL; }
-  if (e.code === "ArrowLeft") { playing = false; frame = (frame - (e.shiftKey ? 6 : 1) + TOTAL) % TOTAL; }
-  drawFrame(frame); syncUI();
+  if (e.code === "ArrowRight") { playing = false; curTime = (curTime + (e.shiftKey ? 0.5 : 1 / 30)) % DURATION; }
+  if (e.code === "ArrowLeft") { playing = false; curTime = (curTime - (e.shiftKey ? 0.5 : 1 / 30) + DURATION) % DURATION; }
+  drawAtTime(curTime);
+  syncUI();
 });
 
-requestAnimationFrame(loop);
+drawAtTime(0);
+rafId = requestAnimationFrame(loop);
 </script>
 </body>
 </html>
